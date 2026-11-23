@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#f4efe4">
+<meta name="application-name" content="ことドル Kotodle">
+<link rel="manifest" href="kotodle.webmanifest">
+<link rel="icon" href="images/kotodle-icon-192.png">
+<link rel="apple-touch-icon" href="images/kotodle-icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ことドル · Japanese Wordle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Shippori+Mincho:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f4efe4; --paper2:#ebe3d3; --ink:#221e1a; --ink2:#6b625a; --line:#cfc4b0;
+  --shu:#c8452c; --correct:#5b8c51; --present:#d4a12a; --close:#4f78a6; --absent:#8b857d;
+  --key:#e3d9c6; --tile:#fffaf0; --key-out:#f4efe4; --key-out-ink:#b8ae9f;
+}
+@media (prefers-color-scheme:dark){
+  :root{--paper:#191714; --paper2:#24211d; --ink:#efe8dc; --ink2:#a39a8e; --line:#3b362f;
+  --key:#35302a; --tile:#211e1a; --absent:#4a453f; --key-out:#12100e; --key-out-ink:#5a534b;}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);
+  font-family:"Zen Maru Gothic",system-ui,"Hiragino Sans","Yu Gothic",sans-serif;}
+body{display:flex;justify-content:center;overscroll-behavior:none}
+.app{width:100%;max-width:520px;height:100dvh;display:flex;flex-direction:column;padding:8px 8px 10px}
+header{display:flex;align-items:center;gap:6px;padding:2px 2px 8px;border-bottom:1px solid var(--line)}
+.logo{font-weight:900;font-size:22px;letter-spacing:.02em;flex:1;display:flex;align-items:center;gap:8px}
+.hanko{width:28px;height:28px;border-radius:6px;background:var(--shu);color:#fff;display:grid;place-items:center;
+  font-family:"Shippori Mincho",serif;font-size:17px;transform:rotate(-6deg)}
+.logo small{font-size:11px;font-weight:500;color:var(--ink2);letter-spacing:.08em}
+a.icon-btn{display:grid;place-items:center;text-decoration:none}
+.icon-btn{background:none;border:1px solid var(--line);color:var(--ink);height:34px;min-width:34px;border-radius:9px;
+  font:inherit;font-size:15px;cursor:pointer;padding:0 8px}
+.controls{display:flex;gap:6px;padding:8px 0;align-items:center;flex-wrap:wrap}
+.seg{display:flex;background:var(--paper2);border-radius:10px;padding:3px}
+.seg button{border:0;background:none;color:var(--ink2);font:inherit;font-size:13px;font-weight:700;padding:6px 10px;border-radius:8px;cursor:pointer}
+.seg button.on{background:var(--tile);color:var(--ink);box-shadow:0 1px 2px #0002}
+.spacer{flex:1}
+.hint-btn{font-size:13px;font-weight:700}
+.board-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;gap:8px}
+.board{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;height:min(100%,380px);aspect-ratio:4/6.1}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tile{border:2px solid var(--line);border-radius:10px;background:var(--tile);display:grid;place-items:center;
+  font-size:clamp(22px,7vw,34px);font-weight:700;position:relative;transition:transform .1s}
+.tile.filled{border-color:var(--ink2);animation:pop .1s}
+.tile.pending{color:var(--ink2);font-size:16px;font-weight:500;border-style:dashed}
+.tile.correct{background:var(--correct);border-color:var(--correct);color:#fff}
+.tile.present{background:var(--present);border-color:var(--present);color:#fff}
+.tile.close{background:var(--absent);border-color:var(--close);color:#fff;box-shadow:inset 0 0 0 3px var(--close)}
+.tile.absent{background:var(--absent);border-color:var(--absent);color:#fff}
+.tile.flip{animation:flip .45s ease both}
+.row.shake{animation:shake .4s}
+.row.win .tile{animation:bounce .5s ease both}
+@keyframes pop{50%{transform:scale(1.08)}}
+@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes bounce{40%{transform:translateY(-12px)}}
+.hintline{min-height:20px;font-size:13px;color:var(--ink2);text-align:center;padding:0 10px}
+.hintline b{color:var(--ink)}
+.kb{display:flex;flex-direction:column;gap:5px;padding-top:6px}
+.kb-row{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.key{border:0;border-radius:7px;background:var(--key);color:var(--ink);font:inherit;font-weight:700;
+  font-size:clamp(15px,4.4vw,19px);height:clamp(38px,6.2dvh,48px);cursor:pointer;position:relative;padding:0;
+  touch-action:manipulation;user-select:none}
+.key:active{filter:brightness(.88)}
+.key.blank{visibility:hidden}
+.key.correct{background:var(--correct);color:#fff}
+.key.present{background:var(--present);color:#fff}
+.key.absent{background:var(--key-out);color:var(--key-out-ink);overflow:hidden}
+.key.absent::before,.key.absent::after{content:"";position:absolute;left:50%;top:50%;width:120%;height:2.5px;
+  background:var(--shu);border-radius:2px;opacity:.85;pointer-events:none}
+.key.absent::before{transform:translate(-50%,-50%) rotate(38deg)}
+.key.absent::after{transform:translate(-50%,-50%) rotate(-38deg)}
+.key .dot{position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%}
+.kb-bottom{display:grid;grid-template-columns:2fr 1.3fr 2fr;gap:4px}
+.kb-bottom .key{font-size:14px}
+.key.enter{background:var(--ink);color:var(--paper)}
+.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);
+  padding:9px 16px;border-radius:10px;font-weight:700;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+.toast.show{opacity:1}
+.modal{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;justify-content:center;z-index:40}
+.modal.show{display:flex}
+@media (min-width:600px){.modal{align-items:center}}
+.sheet{background:var(--paper);width:100%;max-width:520px;max-height:90dvh;overflow:auto;border-radius:18px 18px 0 0;
+  padding:18px 18px 22px;animation:up .25s ease}
+@media (min-width:600px){.sheet{border-radius:18px}}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h2{margin:0 0 10px;font-size:19px;display:flex;justify-content:space-between;align-items:center}
+.x{background:none;border:0;font-size:24px;color:var(--ink2);cursor:pointer;line-height:1}
+.reveal{text-align:center;padding:6px 0 4px}
+.verdict{font-size:14px;font-weight:700;color:var(--ink2);letter-spacing:.05em}
+.word{font-family:"Shippori Mincho",serif;font-weight:800;font-size:clamp(46px,15vw,64px);line-height:1.15;margin:6px 0 0}
+.note rt{font-size:10px;color:var(--shu)}
+.note{line-height:2.1 !important}
+.word ruby rt{font-family:"Zen Maru Gothic",sans-serif;font-size:15px;font-weight:700;color:var(--shu);letter-spacing:.1em}
+.meaning{font-size:18px;font-weight:700;margin:8px 0 4px}
+.note{font-size:14.5px;line-height:1.6;color:var(--ink2);margin:0 auto;max-width:420px;text-align:left;
+  background:var(--paper2);padding:10px 12px;border-radius:10px;border-left:3px solid var(--shu)}
+.tags{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.tag{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--paper2);color:var(--ink2)}
+.tag.c9{background:var(--shu);color:#fff}
+.actions{display:flex;gap:8px;margin-top:14px}
+.btn{flex:1;border:0;border-radius:11px;padding:12px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;
+  background:var(--paper2);color:var(--ink)}
+.btn.primary{background:var(--shu);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;margin:8px 0 12px}
+.stats b{display:block;font-size:24px}
+.stats span{font-size:11px;color:var(--ink2)}
+.dist{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.dist div{display:flex;gap:6px;align-items:center}
+.dist i{display:block;background:var(--absent);color:#fff;font-style:normal;padding:2px 6px;border-radius:4px;min-width:22px;text-align:right}
+.dist i.hl{background:var(--correct)}
+.help p,.help li{font-size:14.5px;line-height:1.65}
+.help ul{padding-left:18px}
+.ex{display:flex;gap:4px;margin:6px 0}
+.ex .tile{width:38px;height:38px;font-size:20px}
+.countdown{font-size:13px;color:var(--ink2);text-align:center;margin-top:10px}
+.small{font-size:12px;color:var(--ink2)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a class="icon-btn back" href="index.html" title="Other Games" aria-label="Other Games">←</a>
+    <div class="logo"><div class="hanko">言</div><div>ことドル<br><small>JAPANESE WORDLE</small></div></div>
+    <button class="icon-btn" id="helpBtn" aria-label="How to play">？</button>
+    <button class="icon-btn" id="statsBtn" aria-label="Stats">📊</button>
+  </header>
+  <div class="controls">
+    <div class="seg" id="modeSeg">
+      <button data-mode="daily" class="on">今日 Daily</button>
+      <button data-mode="practice">練習 Practice</button>
+    </div>
+    <div class="seg" id="deckSeg" title="Practice word deck">
+      <button data-deck="all" class="on">All</button>
+      <button data-deck="c9">第9課</button>
+    </div>
+    <div class="spacer"></div>
+    <button class="icon-btn hint-btn" id="hintBtn">💡 Hint</button>
+  </div>
+  <div class="board-wrap">
+    <div class="board" id="board"></div>
+    <div class="hintline" id="hintline"></div>
+  </div>
+  <div class="kb" id="kb"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="resultModal"><div class="sheet" id="resultSheet"></div></div>
+<div class="modal" id="statsModal"><div class="sheet" id="statsSheet"></div></div>
+<div class="modal" id="helpModal"><div class="sheet help">
+  <h2>How to play <button class="x" data-close>×</button></h2>
+  <p>Guess the hidden <b>4-kana</b> word in 6 tries. Small kana (ゃ, っ…) count as their own tile, so しょどう = し・ょ・ど・う.</p>
+  <div class="ex"><div class="tile correct">が</div><div class="tile present">く</div><div class="tile close">せ</div><div class="tile absent">い</div></div>
+  <ul>
+    <li><b style="color:var(--correct)">Green</b> — right kana, right spot.</li>
+    <li><b style="color:var(--present)">Yellow</b> — in the word, wrong spot.</li>
+    <li><b style="color:var(--close)">Blue outline</b> — almost: right spot, but the answer has a different version of it (e.g. せ vs ぜ, よ vs ょ).</li>
+    <li><b>Gray</b> — not in the word.</li>
+  </ul>
+  <p><b>Phone:</b> tap kana, then <b>゛゜小</b> to change the last one (か→が, は→ば→ぱ, つ→っ→づ, や→ゃ).<br>
+  <b>Laptop:</b> type romaji — <code>kyou</code> → きょう, <code>gakkou</code> → がっこう, <code>nn</code> → ん, <code>-</code> → ー. Enter submits, Backspace deletes.</p>
+  <p><b>💡 Hint</b> shows the English meaning (the game still counts, but gets marked as hinted).</p>
+  <p>When the word is uncovered you get its kanji, reading, meaning and a usage note. The reading counter tracks how many times each word's reading has been shown to you; 第9課 words count toward their 3 exposures.</p>
+  <p class="small">Daily: one shared word per day from the full list. Practice: unlimited, from the deck you pick. Guesses can be any 4 kana.</p>
+</div></div>
+
+<script>
+// kana | kanji | meaning | note | tag(c9 = 第9課 日本の教育)
+const RAW = `さんすう|算数|arithmetic|What math is called in elementary school; it becomes <ruby>数学<rt>すうがく</rt></ruby> from middle school on.|c9
+せいかつ|生活|daily life; living|Everyday life and how you live it. Also a 1st–2nd grade subject (生活<ruby>科<rt>か</rt></ruby>). <ruby>大学生活<rt>だいがくせいかつ</rt></ruby> = university life.|c9
+どうとく|道徳|morals; ethics|Moral education is a formal subject in Japanese elementary and middle schools.|c9
+おんがく|音楽|music|<ruby>音<rt>おと</rt></ruby> (sound) + <ruby>楽<rt>らく</rt></ruby> (enjoyment). 音楽を<ruby>聞<rt>き</rt></ruby>く = to listen to music.|c9
+たいいく|体育|physical education|Gym class. 体育の<ruby>日<rt>ひ</rt></ruby> was the old name for Sports Day (now スポーツの日).|c9
+すうがく|数学|mathematics|Math from middle school up. 数学が<ruby>苦手<rt>にがて</rt></ruby>だ = I'm bad at math.|c9
+げんだい|現代|modern era; present day|<ruby>現代社会<rt>げんだいしゃかい</rt></ruby> = modern society. Contrast with <ruby>古典<rt>こてん</rt></ruby> (classics).|c9
+せんたく|選択|choice; selection; elective|<ruby>選択科目<rt>せんたくかもく</rt></ruby> = elective subject. Homophone <ruby>洗濯<rt>せんたく</rt></ruby> (laundry) — context tells them apart.|c9
+しょどう|書道|calligraphy|"The way of writing" with brush and ink; taught in school as an art subject.|c9
+だいがく|大学|university|大学に<ruby>入<rt>はい</rt></ruby>る = to enter university. <ruby>大学院<rt>だいがくいん</rt></ruby> = graduate school.|c9
+じゅんび|準備|preparation|準備する = to prepare. <ruby>試験<rt>しけん</rt></ruby>の準備 = exam prep.|c9
+いちばん|一番|number one; the most|Used for superlatives: <ruby>一番好<rt>いちばんす</rt></ruby>き = like most.|c9
+ほんとう|本当|truth; reality|本当に = really. 本当ですか？ = Really?|c9
+げんざい|現在|the present; now|More formal than <ruby>今<rt>いま</rt></ruby>; common in news and writing. 現在の<ruby>状況<rt>じょうきょう</rt></ruby> = the current situation.|c9
+がくせい|学生|student|Usually a university student; younger pupils are <ruby>生徒<rt>せいと</rt></ruby> or <ruby>児童<rt>じどう</rt></ruby>.|c9
+せんこう|専攻|major (field of study)|専攻は<ruby>何<rt>なん</rt></ruby>ですか？ = What's your major?|c9
+ぶんるい|分類|classification|分類する = to classify. <ruby>分<rt>ぶん</rt></ruby> (divide) + <ruby>類<rt>るい</rt></ruby> (kind).|c9
+ぶんけい|文系|humanities track|Japanese high-schoolers split into 文系 and <ruby>理系<rt>りけい</rt></ruby> (sciences) tracks.|c9
+しつもん|質問|question|質問する = to ask a question. 質問がありますか？|c9
+しゃかい|社会|society; social studies|Both the school subject and "society" in general. <ruby>社会人<rt>しゃかいじん</rt></ruby> = working adult.|c9
+ほんぶん|本文|main text; body|The main passage of a textbook chapter, as opposed to notes or exercises.|c9
+ねんかん|年間|period of years; annual|<ruby>三年<rt>さんねん</rt></ruby><ruby>間<rt>かん</rt></ruby> = for three years. 年間<ruby>予定<rt>よてい</rt></ruby> = yearly schedule.|c9
+こうこう|高校|high school|Short for <ruby>高等学校<rt>こうとうがっこう</rt></ruby>. <ruby>高校生<rt>こうこうせい</rt></ruby> = high-school student.|c9
+せいぶつ|生物|biology; living things|As a school subject, biology. Also "organism."|c9
+ぶんがく|文学|literature|<ruby>文学部<rt>ぶんがくぶ</rt></ruby> = faculty of letters. <ruby>日本文<rt>にほんぶん</rt></ruby><ruby>学<rt>がく</rt></ruby> = Japanese literature.|c9
+てつがく|哲学|philosophy|哲学<ruby>部<rt>ぶ</rt></ruby> / <ruby>哲学科<rt>てつがくか</rt></ruby> = philosophy department.|c9
+こうがく|工学|engineering|<ruby>工学部<rt>こうがくぶ</rt></ruby> = faculty of engineering. <ruby>機械工学<rt>きかいこうがく</rt></ruby> = mechanical engineering.|c9
+のうがく|農学|agricultural science|<ruby>農学部<rt>のうがくぶ</rt></ruby> = faculty of agriculture.|c9
+いがくぶ|医学部|faculty of medicine|<ruby>医学<rt>いがく</rt></ruby> (medicine) + <ruby>部<rt>ぶ</rt></ruby> (faculty). Famously hard to get into.|c9
+ほうがく|法学|law (as a field of study)|<ruby>法学部<rt>ほうがくぶ</rt></ruby> = law faculty. Different from <ruby>法律<rt>ほうりつ</rt></ruby> (a law/the law itself).|c9
+けいざい|経済|economy; economics|<ruby>経済学部<rt>けいざいがくぶ</rt></ruby> = economics faculty. <ruby>日本経済<rt>にほんけいざい</rt></ruby> = the Japanese economy.|c9
+けいえい|経営|management; running a business|<ruby>経営学部<rt>けいえいがくぶ</rt></ruby> = business administration. <ruby>店<rt>みせ</rt></ruby>を経営する = to run a shop.|c9
+かいよう|海洋|ocean; marine|海洋<ruby>学<rt>がく</rt></ruby> = oceanography. More technical than <ruby>海<rt>うみ</rt></ruby>.|c9
+ひつよう|必要|necessary; need|必要な = necessary. 〜が必要だ = ~ is needed. Very common on the N2.|c9
+まんぞく|満足|satisfaction|満足する = to be satisfied. <ruby>結果<rt>けっか</rt></ruby>に満足している.|c9
+かんせい|完成|completion|完成する = to be completed. <ruby>作品<rt>さくひん</rt></ruby>が完成した = the work is finished.|c9
+いっぱん|一般|general; ordinary|<ruby>一般的<rt>いっぱんてき</rt></ruby>な = typical. 一般の<ruby>人<rt>ひと</rt></ruby> = the general public.|c9
+しらべる|調べる|to look up; investigate|<ruby>辞書<rt>じしょ</rt></ruby>で<ruby>調<rt>しら</rt></ruby>べる = look it up in a dictionary.|c9
+ごうかく|合格|passing (an exam)|N2に合格する = to pass the N2! <ruby>不合格<rt>ふごうかく</rt></ruby> = failing.|
+てんすう|点数|score; points|テストの点数 = test score.|
+よしゅう|予習|preparing for a lesson|Studying before class; its pair is <ruby>復習<rt>ふくしゅう</rt></ruby> (review after class).|
+ぶんぽう|文法|grammar|N2 has a big 文法 section — patterns like 〜にもかかわらず.|
+はつおん|発音|pronunciation|発音がいい = good pronunciation.|
+けいけん|経験|experience|経験する = to experience. 経験がある = to have experience.|
+せいかく|性格|personality; character|性格がいい = good-natured. Homophone <ruby>正確<rt>せいかく</rt></ruby> = accurate.|
+かんけい|関係|relationship; connection|〜と関係がある = related to ~. 関係ない = irrelevant.|
+せきにん|責任|responsibility|責任を<ruby>取<rt>と</rt></ruby>る = to take responsibility.|
+しんぱい|心配|worry; concern|心配する = to worry. 心配しないで = don't worry.|
+ていあん|提案|proposal; suggestion|提案する = to propose. Common in business Japanese.|
+けいかく|計画|plan|計画を<ruby>立<rt>た</rt></ruby>てる = to make a plan.|
+ちょうさ|調査|survey; investigation|Formal <ruby>調<rt>しら</rt></ruby>べること. アンケート調査 = questionnaire survey.|
+しんぶん|新聞|newspaper|"New hearing" — 新聞を<ruby>読<rt>よ</rt></ruby>む.|
+でんしゃ|電車|train|Electric train; the everyday word for commuter trains.|
+たいせつ|大切|important; precious|大切な<ruby>人<rt>ひと</rt></ruby> = someone dear to you. Softer than <ruby>重要<rt>じゅうよう</rt></ruby>.|
+かんたん|簡単|simple; easy|簡単な<ruby>問題<rt>もんだい</rt></ruby> = an easy problem.|
+ふくざつ|複雑|complicated|Opposite of <ruby>簡単<rt>かんたん</rt></ruby>. 複雑な<ruby>気持<rt>きも</rt></ruby>ち = mixed feelings.|
+とくべつ|特別|special|特別な<ruby>日<rt>ひ</rt></ruby> = a special day.|
+ひょうか|評価|evaluation; assessment|評価する = to evaluate. <ruby>高<rt>たか</rt></ruby>い評価 = high praise.|
+せいせき|成績|grades; results|成績がいい = good grades.|
+ぎじゅつ|技術|technology; skill|<ruby>技術家庭<rt>ぎじゅつかてい</rt></ruby><ruby>科<rt>か</rt></ruby> = middle-school "technology & home ec."|
+こうかい|後悔|regret|後悔する = to regret. Homophone <ruby>公開<rt>こうかい</rt></ruby> = public release.|
+もくてき|目的|purpose; aim|目的を<ruby>達成<rt>たっせい</rt></ruby>する = achieve a goal.|
+ほうほう|方法|method; way|<ruby>勉強<rt>べんきょう</rt></ruby>の方法 = study method.|
+けっこん|結婚|marriage|結婚する = to marry.|
+りょこう|旅行|travel; trip|旅行する = to travel.|
+たべもの|食べ物|food|One of your known words — <ruby>食<rt>た</rt></ruby>べる + <ruby>物<rt>もの</rt></ruby>.|
+のみもの|飲み物|drink; beverage|<ruby>飲<rt>の</rt></ruby>む + <ruby>物<rt>もの</rt></ruby>.|
+くだもの|果物|fruit|An irregular reading (<ruby>熟字<rt>じゅくじ</rt></ruby><ruby>訓<rt>くん</rt></ruby>) — 果物 isn't read かもつ here.|
+やくそく|約束|promise; appointment|約束を<ruby>守<rt>まも</rt></ruby>る = keep a promise.|
+れんらく|連絡|contact; getting in touch|連絡する = to contact. <ruby>連絡先<rt>れんらくさき</rt></ruby> = contact info.|
+せつめい|説明|explanation|説明する = to explain.|
+しっぱい|失敗|failure; mistake|失敗する = to fail. 失敗は<ruby>成功<rt>せいこう</rt></ruby>のもと = failure leads to success.|
+せいこう|成功|success|成功する = to succeed.|
+どりょく|努力|effort|努力する = to make an effort.|
+げんいん|原因|cause|原因と<ruby>結果<rt>けっか</rt></ruby> = cause and effect.|
+ないよう|内容|content(s)|<ruby>本<rt>ほん</rt></ruby>の内容 = what a book is about.|
+もんだい|問題|problem; question|問題ない = no problem. Exam questions are 問題 too.|
+こくさい|国際|international|<ruby>国際関係<rt>こくさいかんけい</rt></ruby> = international relations.|
+でんとう|伝統|tradition|<ruby>伝統的<rt>でんとうてき</rt></ruby>な = traditional.|
+かんさつ|観察|observation|観察する = to observe (carefully).|
+はったつ|発達|development; growth|<ruby>子<rt>こ</rt></ruby>どもの発達 = child development.|
+ていでん|停電|power outage|<ruby>停<rt>てい</rt></ruby> (stop) + <ruby>電<rt>でん</rt></ruby> (electricity).|
+たいふう|台風|typhoon|台風が<ruby>来<rt>く</rt></ruby>る = a typhoon is coming.|
+かいしゃ|会社|company|<ruby>会社員<rt>かいしゃいん</rt></ruby> = office worker.|
+けいやく|契約|contract|契約を<ruby>結<rt>むす</rt></ruby>ぶ = to sign a contract.|
+ぜいきん|税金|tax|税金を<ruby>払<rt>はら</rt></ruby>う = to pay taxes.|
+かいけい|会計|accounting; the bill|お会計お<ruby>願<rt>ねが</rt></ruby>いします = Check, please.|
+わりびき|割引|discount|<ruby>学生割引<rt>がくせいわりびき</rt></ruby> (<ruby>学割<rt>がくわり</rt></ruby>) = student discount.|
+へんこう|変更|change; modification|<ruby>予定<rt>よてい</rt></ruby>を変更する = to change plans. More formal than <ruby>変<rt>か</rt></ruby>える.|
+ちゅうい|注意|caution; attention|注意する = to be careful / to warn someone.|
+あんしん|安心|relief; peace of mind|安心する = to feel relieved.|
+しんせつ|親切|kind; helpful|親切な<ruby>人<rt>ひと</rt></ruby> = a kind person.|
+ていねい|丁寧|polite; careful|<ruby>丁寧語<rt>ていねいご</rt></ruby> = polite language (です/ます).|
+けんこう|健康|health|<ruby>健康的<rt>けんこうてき</rt></ruby>な = healthy.|
+うんどう|運動|exercise; movement|運動する = to exercise. <ruby>運動会<rt>うんどうかい</rt></ruby> = sports day.|
+しょくじ|食事|meal|食事する = to have a meal.|
+えいよう|栄養|nutrition|栄養がある = nutritious.|
+てつだう|手伝う|to help|<ruby>手伝<rt>てつだ</rt></ruby>ってください = please help me.|
+かんがえ|考え|thought; idea|考える (ch.9) → noun 考え. いい考え = good idea.|
+おもいで|思い出|memory; recollection|A fond memory. 思い出す = to recall.|
+あつまる|集まる|to gather (intr.)|<ruby>人<rt>ひと</rt></ruby>が集まる. Transitive: <ruby>集<rt>あつ</rt></ruby>める.|
+くらべる|比べる|to compare|〜と<ruby>比<rt>くら</rt></ruby>べると = compared with ~.|
+つたえる|伝える|to convey; tell|<ruby>気持<rt>きも</rt></ruby>ちを<ruby>伝<rt>つた</rt></ruby>える = convey your feelings.|
+ことわる|断る|to refuse; decline|<ruby>誘<rt>さそ</rt></ruby>いを断る = turn down an invitation.|
+まちがい|間違い|mistake|<ruby>間違<rt>まちが</rt></ruby>える = to make a mistake.|
+あつかう|扱う|to handle; deal with|<ruby>丁寧<rt>ていねい</rt></ruby>に扱う = handle with care.|
+したがう|従う|to follow; obey|ルールに従う = follow the rules. 〜に<ruby>従<rt>したが</rt></ruby>って = in accordance with.|
+ささえる|支える|to support|<ruby>家族<rt>かぞく</rt></ruby>を<ruby>支<rt>ささ</rt></ruby>える = support one's family.|
+くわしい|詳しい|detailed; knowledgeable|〜に詳しい = to know a lot about ~.|
+あぶない|危ない|dangerous|危ない！ = Look out!|
+するどい|鋭い|sharp; keen|鋭い<ruby>質問<rt>しつもん</rt></ruby> = a sharp question.|
+みずうみ|湖|lake|<ruby>琵琶湖<rt>びわこ</rt></ruby> is Japan's largest lake.|
+ゆうがた|夕方|evening; dusk|Late afternoon to sunset.|
+らいねん|来年|next year|<ruby>来<rt>らい</rt></ruby> (coming) + <ruby>年<rt>ねん</rt></ruby> (year).|
+やくわり|役割|role; part|<ruby>大切<rt>たいせつ</rt></ruby>な役割を<ruby>果<rt>は</rt></ruby>たす = play an important role.|
+かつどう|活動|activity|クラブ活動 = club activities.|
+きょうみ|興味|interest|〜に興味がある = interested in ~.|
+じょうず|上手|skillful|<ruby>日本語<rt>にほんご</rt></ruby>が上手ですね (said to learners a lot!).|
+せんそう|戦争|war|戦争と<ruby>平和<rt>へいわ</rt></ruby> = War and Peace.|
+せんきょ|選挙|election|選挙に<ruby>行<rt>い</rt></ruby>く = go vote.|
+ほうりつ|法律|law; statute|法律を<ruby>守<rt>まも</rt></ruby>る = obey the law.|
+びょうき|病気|illness|病気になる = to get sick.|
+さんせい|賛成|agreement; approval|〜に賛成する = to agree with ~.|
+はんたい|反対|opposition; opposite|〜に反対する = to oppose ~. <ruby>反対側<rt>はんたいがわ</rt></ruby> = the other side.|
+かんどう|感動|being deeply moved|感動する = to be moved/touched.|
+`;
+
+const WORDS = RAW.trim().split('\n').map(l=>{const [k,j,m,n,t]=l.split('|');return {k,j,m,n,t:(t||'').trim()}})
+  .filter(w=>[...w.k].length===4);
+const ANSWER_SET = new Set(WORDS.map(w=>w.k));
+const KNOWN = new Set(['私','好き','食べ物']);
+const LEN=4, TRIES=6;
+
+// --- kana variants (for ゛゜小 key & "close" hints)
+const GROUPS=['かが','きぎ','くぐ','けげ','こご','さざ','しじ','すず','せぜ','そぞ','ただ','ちぢ','つっづ','てで','とど',
+ 'はばぱ','ひびぴ','ふぶぷ','へべぺ','ほぼぽ','やゃ','ゆゅ','よょ','あぁ','いぃ','うぅゔ','えぇ','おぉ','わゎ'];
+const BASE={}, NEXT={};
+GROUPS.forEach(g=>{const a=[...g];a.forEach((c,i)=>{BASE[c]=a[0];NEXT[c]=a[(i+1)%a.length]})});
+const baseOf=c=>BASE[c]||c;
+const variantsOf=c=>{const g=GROUPS.find(g=>g[0]===c);return g?[...g]:[c]};
+const isKana=c=>/^[ぁ-ゖー]$/.test(c);
+
+// --- romaji
+const R={a:'あ',i:'い',u:'う',e:'え',o:'お'};
+const rows={k:'かきくけこ',g:'がぎぐげご',s:'さしすせそ',z:'ざじずぜぞ',t:'たちつてと',d:'だぢづでど',n:'なにぬねの',
+ h:'はひふへほ',b:'ばびぶべぼ',p:'ぱぴぷぺぽ',m:'まみむめも',r:'らりるれろ'};
+for(const c in rows)'aiueo'.split('').forEach((v,i)=>R[c+v]=rows[c][i]);
+Object.assign(R,{ya:'や',yu:'ゆ',yo:'よ',wa:'わ',wo:'を',shi:'し',chi:'ち',tsu:'つ',fu:'ふ',ji:'じ',
+ xa:'ぁ',xi:'ぃ',xu:'ぅ',xe:'ぇ',xo:'ぉ',la:'ぁ',li:'ぃ',lu:'ぅ',le:'ぇ',lo:'ぉ',xya:'ゃ',xyu:'ゅ',xyo:'ょ',
+ lya:'ゃ',lyu:'ゅ',lyo:'ょ',xtu:'っ',ltu:'っ',xtsu:'っ',nn:'ん',"n'":'ん',vu:'ゔ','-':'ー',
+ fa:'ふぁ',fi:'ふぃ',fe:'ふぇ',fo:'ふぉ',je:'じぇ',che:'ちぇ',she:'しぇ',ti:'てぃ',di:'でぃ'});
+const yo={ky:'き',gy:'ぎ',sy:'し',zy:'じ',jy:'じ',ty:'ち',cy:'ち',dy:'ぢ',ny:'に',hy:'ひ',by:'び',py:'ぴ',my:'み',ry:'り'};
+for(const c in yo){R[c+'a']=yo[c]+'ゃ';R[c+'u']=yo[c]+'ゅ';R[c+'o']=yo[c]+'ょ'}
+Object.assign(R,{sha:'しゃ',shu:'しゅ',sho:'しょ',cha:'ちゃ',chu:'ちゅ',cho:'ちょ',ja:'じゃ',ju:'じゅ',jo:'じょ'});
+const RKEYS=Object.keys(R);
+
+// --- storage
+const store={get(k,d){try{const v=localStorage.getItem('kotodle:'+k);return v?JSON.parse(v):d}catch(e){return d}},
+ set(k,v){try{localStorage.setItem('kotodle:'+k,JSON.stringify(v))}catch(e){}}};
+
+// --- daily word
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const ORDER=(()=>{const r=mulberry(2026),a=WORDS.map((_,i)=>i);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a})();
+function todayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function dayIndex(){const d=new Date();const s=new Date(2026,0,1);return Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-s)/864e5)}
+const dailyWord=()=>WORDS[ORDER[((dayIndex()%WORDS.length)+WORDS.length)%WORDS.length]];
+
+// --- state
+let mode=store.get('mode','daily'), deck=store.get('deck','all');
+let G=null; // {answer, guesses:[], results:[], current:[], over, won, hinted, key}
+let buf='';
+
+function newPractice(){
+  const pool=WORDS.filter(w=>deck==='all'||w.t===deck);
+  const last=G&&G.answer;let w;
+  do{w=pool[Math.floor(Math.random()*pool.length)]}while(pool.length>1&&w.k===last);
+  G={answer:w.k,guesses:[],results:[],current:[],over:false,won:false,hinted:false,mode:'practice'};
+  save();
+}
+function load(){
+  if(mode==='daily'){
+    const key=todayKey();const saved=store.get('daily',null);
+    G=(saved&&saved.key===key)?saved:{key,answer:dailyWord().k,guesses:[],results:[],current:[],over:false,won:false,hinted:false,mode:'daily'};
+  }else{
+    G=store.get('practice',null);
+    if(!G||G.over||(deck!=='all'&&WORDS.find(w=>w.k===G.answer)?.t!==deck))newPractice();
+  }
+  buf='';render();
+  if(G.over)setTimeout(()=>showResult(false),300);
+}
+function save(){store.set(G.mode==='daily'?'daily':'practice',G)}
+const wordInfo=k=>WORDS.find(w=>w.k===k);
+
+// --- scoring
+function score(g,a){
+  const res=Array(LEN).fill('absent'),cnt={};
+  for(let i=0;i<LEN;i++){if(g[i]===a[i])res[i]='correct';else cnt[a[i]]=(cnt[a[i]]||0)+1}
+  for(let i=0;i<LEN;i++){if(res[i]==='correct')continue;
+    if(cnt[g[i]]>0){res[i]='present';cnt[g[i]]--}
+    else if(baseOf(g[i])===baseOf(a[i]))res[i]='close';}
+  return res;
+}
+
+// --- render
+const $=s=>document.querySelector(s);
+const board=$('#board');
+function render(){
+  board.innerHTML='';
+  for(let r=0;r<TRIES;r++){
+    const row=document.createElement('div');row.className='row';row.id='row'+r;
+    for(let c=0;c<LEN;c++){
+      const t=document.createElement('div');t.className='tile';
+      if(r<G.guesses.length){t.textContent=G.guesses[r][c];t.classList.add(G.results[r][c])}
+      else if(r===G.guesses.length&&!G.over){
+        if(c<G.current.length){t.textContent=G.current[c];t.classList.add('filled')}
+        else if(c===G.current.length&&buf){t.textContent=buf;t.classList.add('pending')}
+      }
+      row.appendChild(t);
+    }
+    board.appendChild(row);
+  }
+  renderKB();
+  document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
+  document.querySelectorAll('#deckSeg button').forEach(b=>b.classList.toggle('on',b.dataset.deck===deck));
+  $('#deckSeg').style.opacity=mode==='daily'?.45:1;
+  const info=wordInfo(G.answer);
+  $('#hintline').innerHTML=G.hinted&&!G.over?`💡 Meaning: <b>${info.m}</b>`:(mode==='daily'?`Daily word · ${todayKey()}`:`Practice · ${deck==='c9'?'第9課 日本の教育':'All words'}`);
+}
+const KB=[['あ','か','さ','た','な','は','ま','や','ら','わ'],['い','き','し','ち','に','ひ','み','','り','を'],
+ ['う','く','す','つ','ぬ','ふ','む','ゆ','る','ん'],['え','け','せ','て','ね','へ','め','','れ','ー'],
+ ['お','こ','そ','と','の','ほ','も','よ','ろ','']];
+const RANK={correct:3,present:2,close:1,absent:0};
+function charStatus(){
+  const s={};G.guesses.forEach((g,r)=>g.forEach((c,i)=>{let st=G.results[r][i];if(st==='close')st='absent';
+    if(!(c in s)||RANK[st]>RANK[s[c]])s[c]=st}));return s;
+}
+function renderKB(){
+  const s=charStatus(),kb=$('#kb');kb.innerHTML='';
+  KB.forEach(row=>{const d=document.createElement('div');d.className='kb-row';
+    row.forEach(k=>{const b=document.createElement('button');b.className='key';
+      if(!k){b.classList.add('blank');d.appendChild(b);return}
+      b.textContent=k;b.dataset.k=k;if(s[k])b.classList.add(s[k]);
+      const v=variantsOf(k).slice(1).map(c=>s[c]).filter(x=>x==='correct'||x==='present').sort((a,b)=>RANK[b]-RANK[a])[0];
+      if(v){const dot=document.createElement('span');dot.className='dot';dot.style.background=`var(--${v})`;dot.style.boxShadow='0 0 0 1.5px #fff';b.appendChild(dot)}
+      d.appendChild(b)});kb.appendChild(d)});
+  const bot=document.createElement('div');bot.className='kb-bottom';
+  bot.innerHTML=`<button class="key" data-act="mod">゛゜小</button><button class="key" data-act="del">⌫</button><button class="key enter" data-act="enter">決定</button>`;
+  kb.appendChild(bot);
+}
+
+// --- input
+function addKana(str){
+  if(G.over)return;
+  for(const c of str){if(G.current.length<LEN)G.current.push(c)}
+  render();
+}
+function modLast(){
+  if(G.over||!G.current.length)return;
+  const i=G.current.length-1;G.current[i]=NEXT[G.current[i]]||G.current[i];render();
+}
+function del(){
+  if(G.over)return;
+  if(buf){buf=buf.slice(0,-1)}else G.current.pop();render();
+}
+function romaji(ch){
+  if(G.over)return;
+  buf+=ch;
+  for(let guard=0;guard<5&&buf;guard++){
+    if(R[buf]&&!(buf==='n')){
+      // wait if buf could extend (e.g. "n" handled separately); exact match wins
+      addKana(R[buf]);buf='';break;
+    }
+    if(buf.length>=2&&buf[0]===buf[1]&&/[bcdfghjkmpqrstvwxyz]/.test(buf[0])){addKana('っ');buf=buf.slice(1);continue}
+    if(buf.length>=2&&buf[0]==='n'&&!/[aiueoyn']/.test(buf[1])){addKana('ん');buf=buf.slice(1);continue}
+    if(!RKEYS.some(k=>k.startsWith(buf))){buf=buf.slice(1);continue}
+    break;
+  }
+  render();
+}
+function enter(){
+  if(G.over)return;
+  if(buf==='n'){addKana('ん');buf=''}
+  if(G.current.length<LEN){toast('Need 4 kana');shake();return}
+  if(!G.current.every(isKana)){toast('Kana only');shake();return}
+  const g=[...G.current],a=[...G.answer],res=score(g,a);
+  G.guesses.push(g);G.results.push(res);G.current=[];buf='';
+  const r=G.guesses.length-1;
+  const won=res.every(x=>x==='correct');
+  if(won||G.guesses.length===TRIES){G.over=true;G.won=won;finish()}
+  save();render();
+  const tiles=document.querySelectorAll('#row'+r+' .tile');
+  tiles.forEach((t,i)=>{t.style.animationDelay=(i*0.18)+'s';t.classList.add('flip')});
+  if(G.over)setTimeout(()=>{if(won)document.querySelector('#row'+r).classList.add('win');setTimeout(()=>showResult(true),won?650:200)},LEN*180+350);
+}
+function shake(){const r=document.querySelector('#row'+G.guesses.length);if(!r)return;r.classList.remove('shake');void r.offsetWidth;r.classList.add('shake')}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1400)}
+
+// --- finish & stats
+function finish(){
+  const st=store.get('stats_'+G.mode,{played:0,wins:0,streak:0,best:0,dist:[0,0,0,0,0,0]});
+  st.played++;
+  if(G.won){st.wins++;st.streak++;st.best=Math.max(st.best,st.streak);st.dist[G.guesses.length-1]++}else st.streak=0;
+  store.set('stats_'+G.mode,st);
+  const ex=store.get('exposures',{});ex[G.answer]=(ex[G.answer]||0)+1;store.set('exposures',ex);
+}
+function shareText(){
+  const em={correct:'🟩',present:'🟨',close:'🟦',absent:'⬜'};
+  return `ことドル ${G.mode==='daily'?G.key:'練習'} ${G.won?G.guesses.length:'X'}/6${G.hinted?' 💡':''}\n`+G.results.map(r=>r.map(x=>em[x]).join('')).join('\n');
+}
+function rubyFor(w){
+  // put reading over the whole word once (per project rule: reading shown once)
+  return KNOWN.has(w.j)?w.j:`<ruby>${w.j}<rt>${w.k}</rt></ruby>`;
+}
+function showResult(){
+  const w=wordInfo(G.answer),ex=store.get('exposures',{})[w.k]||1;
+  const known=KNOWN.has(w.j);
+  const count=known?'Known word — no reading count':(w.t==='c9'?`Reading shown: ${ex}× · exposure ${Math.min(ex,3)}/3${ex>=3?' ✓ known':''}`:`Reading shown: ${ex}×`);
+  $('#resultSheet').innerHTML=`
+   <h2><span>${G.won?'正解！ 🎉':'残念…'}</span><button class="x" data-close>×</button></h2>
+   <div class="reveal">
+     <div class="verdict">${G.won?`Solved in ${G.guesses.length}/6${G.hinted?' with a hint':''}`:'The word was'}</div>
+     <div class="word">${rubyFor(w)}</div>
+     <div class="meaning">${w.m}</div>
+     <div class="tags">${w.t==='c9'?'<span class="tag c9">第9課 日本の教育</span>':''}<span class="tag">${count}</span></div>
+     <p class="note">${w.n}</p>
+   </div>
+   <div class="actions">
+     <button class="btn" id="shareBtn">📋 Copy result</button>
+     ${G.mode==='practice'?'<button class="btn primary" id="nextBtn">Next word →</button>':'<button class="btn primary" id="toPractice">Practice more →</button>'}
+   </div>
+   ${G.mode==='daily'?'<div class="countdown" id="cd"></div>':''}`;
+  $('#resultModal').classList.add('show');
+  $('#shareBtn').onclick=async()=>{try{await navigator.clipboard.writeText(shareText());toast('Copied!')}catch(e){toast('Copy not allowed here')}};
+  const nb=$('#nextBtn');if(nb)nb.onclick=()=>{closeAll();newPractice();buf='';render()};
+  const tp=$('#toPractice');if(tp)tp.onclick=()=>{closeAll();setMode('practice')};
+  if(G.mode==='daily')tick();
+}
+function tick(){const el=$('#cd');if(!el||!$('#resultModal').classList.contains('show'))return;
+  const n=new Date(),m=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),d=m-n;
+  const h=Math.floor(d/36e5),mi=Math.floor(d%36e5/6e4),s=Math.floor(d%6e4/1e3);
+  el.textContent=`Next daily word in ${h}:${String(mi).padStart(2,'0')}:${String(s).padStart(2,'0')}`;setTimeout(tick,1000)}
+function showStats(){
+  const st=store.get('stats_'+mode,{played:0,wins:0,streak:0,best:0,dist:[0,0,0,0,0,0]});
+  const max=Math.max(1,...st.dist);const ex=store.get('exposures',{});
+  const c9=WORDS.filter(w=>w.t==='c9'),c9done=c9.filter(w=>(ex[w.k]||0)>=3).length,c9seen=c9.filter(w=>ex[w.k]).length;
+  $('#statsSheet').innerHTML=`<h2>${mode==='daily'?'Daily':'Practice'} stats <button class="x" data-close>×</button></h2>
+   <div class="stats"><div><b>${st.played}</b><span>Played</span></div><div><b>${st.played?Math.round(st.wins/st.played*100):0}</b><span>Win %</span></div>
+   <div><b>${st.streak}</b><span>Streak</span></div><div><b>${st.best}</b><span>Best</span></div></div>
+   <div class="dist">${st.dist.map((n,i)=>`<div><span>${i+1}</span><i style="width:${Math.max(7,n/max*100)}%" class="${G.over&&G.won&&G.mode===mode&&G.guesses.length===i+1?'hl':''}">${n}</i></div>`).join('')}</div>
+   <p class="small" style="margin-top:14px">第9課 words uncovered: ${c9seen}/${c9.length} · reached 3 exposures: ${c9done}/${c9.length}<br>Word bank: ${WORDS.length} words</p>`;
+  $('#statsModal').classList.add('show');
+}
+function closeAll(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('show'))}
+function setMode(m){mode=m;store.set('mode',m);load()}
+
+// --- events
+$('#kb').addEventListener('click',e=>{const b=e.target.closest('.key');if(!b||b.classList.contains('blank'))return;
+  const a=b.dataset.act;if(a==='mod')modLast();else if(a==='del')del();else if(a==='enter')enter();else if(a)addKana(a);else addKana(b.dataset.k)});
+document.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(document.querySelector('.modal.show')){if(e.key==='Escape')closeAll();if(e.key==='Enter'&&G.over&&G.mode==='practice'){closeAll();newPractice();render()}return}
+  if(e.key==='Enter'){e.preventDefault();enter()}
+  else if(e.key==='Backspace'){e.preventDefault();del()}
+  else if(e.key.length===1&&isKana(e.key)){addKana(e.key)}
+  else if(/^[a-zA-Z'\-]$/.test(e.key)){romaji(e.key.toLowerCase())}
+});
+document.addEventListener('click',e=>{if(e.target.matches('[data-close]')||e.target.classList.contains('modal'))closeAll()});
+$('#modeSeg').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.mode)};
+$('#deckSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(mode==='daily'){toast('Decks apply to Practice');return}
+  deck=b.dataset.deck;store.set('deck',deck);newPractice();buf='';render()};
+$('#hintBtn').onclick=()=>{if(G.over)return;G.hinted=true;save();render()};
+$('#helpBtn').onclick=()=>$('#helpModal').classList.add('show');
+$('#statsBtn').onclick=showStats;
+
+load();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('kotodle-sw.js').catch(()=>{})}
+if(!store.get('seenHelp',false)){store.set('seenHelp',true);$('#helpModal').classList.add('show')}
+</script>
+</body>
+</html>

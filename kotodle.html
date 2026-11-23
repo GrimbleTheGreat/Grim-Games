@@ -103,7 +103,6 @@ a.icon-btn{display:grid;place-items:center;text-decoration:none}
   background:var(--paper2);padding:10px 12px;border-radius:10px;border-left:3px solid var(--shu)}
 .tags{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:10px 0}
 .tag{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--paper2);color:var(--ink2)}
-.tag.c9{background:var(--shu);color:#fff}
 .actions{display:flex;gap:8px;margin-top:14px}
 .btn{flex:1;border:0;border-radius:11px;padding:12px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;
   background:var(--paper2);color:var(--ink)}
@@ -136,10 +135,6 @@ a.icon-btn{display:grid;place-items:center;text-decoration:none}
       <button data-mode="daily" class="on">今日 Daily</button>
       <button data-mode="practice">練習 Practice</button>
     </div>
-    <div class="seg" id="deckSeg" title="Practice word deck">
-      <button data-deck="all" class="on">All</button>
-      <button data-deck="c9">第9課</button>
-    </div>
     <div class="spacer"></div>
     <button class="icon-btn hint-btn" id="hintBtn">💡 Hint</button>
   </div>
@@ -167,50 +162,50 @@ a.icon-btn{display:grid;place-items:center;text-decoration:none}
   <p><b>Phone:</b> tap kana, then <b>゛゜小</b> to change the last one (か→が, は→ば→ぱ, つ→っ→づ, や→ゃ).<br>
   <b>Laptop:</b> type romaji — <code>kyou</code> → きょう, <code>gakkou</code> → がっこう, <code>nn</code> → ん, <code>-</code> → ー. Enter submits, Backspace deletes.</p>
   <p><b>💡 Hint</b> shows the English meaning (the game still counts, but gets marked as hinted).</p>
-  <p>When the word is uncovered you get its kanji, reading, meaning and a usage note. The reading counter tracks how many times each word's reading has been shown to you; 第9課 words count toward their 3 exposures.</p>
-  <p class="small">Daily: one shared word per day from the full list. Practice: unlimited, from the deck you pick. Guesses can be any 4 kana.</p>
+  <p>When the word is uncovered you get its kanji, reading, meaning and a usage note. The reading counter tracks how many times each word's reading has been shown to you.</p>
+  <p class="small">Daily: one shared word per day from the full list. Practice: unlimited random words. Guesses can be any 4 kana.</p>
 </div></div>
 
 <script>
-// kana | kanji | meaning | note | tag(c9 = 第9課 日本の教育)
-const RAW = `さんすう|算数|arithmetic|What math is called in elementary school; it becomes <ruby>数学<rt>すうがく</rt></ruby> from middle school on.|c9
-せいかつ|生活|daily life; living|Everyday life and how you live it. Also a 1st–2nd grade subject (生活<ruby>科<rt>か</rt></ruby>). <ruby>大学生活<rt>だいがくせいかつ</rt></ruby> = university life.|c9
-どうとく|道徳|morals; ethics|Moral education is a formal subject in Japanese elementary and middle schools.|c9
-おんがく|音楽|music|<ruby>音<rt>おと</rt></ruby> (sound) + <ruby>楽<rt>らく</rt></ruby> (enjoyment). 音楽を<ruby>聞<rt>き</rt></ruby>く = to listen to music.|c9
-たいいく|体育|physical education|Gym class. 体育の<ruby>日<rt>ひ</rt></ruby> was the old name for Sports Day (now スポーツの日).|c9
-すうがく|数学|mathematics|Math from middle school up. 数学が<ruby>苦手<rt>にがて</rt></ruby>だ = I'm bad at math.|c9
-げんだい|現代|modern era; present day|<ruby>現代社会<rt>げんだいしゃかい</rt></ruby> = modern society. Contrast with <ruby>古典<rt>こてん</rt></ruby> (classics).|c9
-せんたく|選択|choice; selection; elective|<ruby>選択科目<rt>せんたくかもく</rt></ruby> = elective subject. Homophone <ruby>洗濯<rt>せんたく</rt></ruby> (laundry) — context tells them apart.|c9
-しょどう|書道|calligraphy|"The way of writing" with brush and ink; taught in school as an art subject.|c9
-だいがく|大学|university|大学に<ruby>入<rt>はい</rt></ruby>る = to enter university. <ruby>大学院<rt>だいがくいん</rt></ruby> = graduate school.|c9
-じゅんび|準備|preparation|準備する = to prepare. <ruby>試験<rt>しけん</rt></ruby>の準備 = exam prep.|c9
-いちばん|一番|number one; the most|Used for superlatives: <ruby>一番好<rt>いちばんす</rt></ruby>き = like most.|c9
-ほんとう|本当|truth; reality|本当に = really. 本当ですか？ = Really?|c9
-げんざい|現在|the present; now|More formal than <ruby>今<rt>いま</rt></ruby>; common in news and writing. 現在の<ruby>状況<rt>じょうきょう</rt></ruby> = the current situation.|c9
-がくせい|学生|student|Usually a university student; younger pupils are <ruby>生徒<rt>せいと</rt></ruby> or <ruby>児童<rt>じどう</rt></ruby>.|c9
-せんこう|専攻|major (field of study)|専攻は<ruby>何<rt>なん</rt></ruby>ですか？ = What's your major?|c9
-ぶんるい|分類|classification|分類する = to classify. <ruby>分<rt>ぶん</rt></ruby> (divide) + <ruby>類<rt>るい</rt></ruby> (kind).|c9
-ぶんけい|文系|humanities track|Japanese high-schoolers split into 文系 and <ruby>理系<rt>りけい</rt></ruby> (sciences) tracks.|c9
-しつもん|質問|question|質問する = to ask a question. 質問がありますか？|c9
-しゃかい|社会|society; social studies|Both the school subject and "society" in general. <ruby>社会人<rt>しゃかいじん</rt></ruby> = working adult.|c9
-ほんぶん|本文|main text; body|The main passage of a textbook chapter, as opposed to notes or exercises.|c9
-ねんかん|年間|period of years; annual|<ruby>三年<rt>さんねん</rt></ruby><ruby>間<rt>かん</rt></ruby> = for three years. 年間<ruby>予定<rt>よてい</rt></ruby> = yearly schedule.|c9
-こうこう|高校|high school|Short for <ruby>高等学校<rt>こうとうがっこう</rt></ruby>. <ruby>高校生<rt>こうこうせい</rt></ruby> = high-school student.|c9
-せいぶつ|生物|biology; living things|As a school subject, biology. Also "organism."|c9
-ぶんがく|文学|literature|<ruby>文学部<rt>ぶんがくぶ</rt></ruby> = faculty of letters. <ruby>日本文<rt>にほんぶん</rt></ruby><ruby>学<rt>がく</rt></ruby> = Japanese literature.|c9
-てつがく|哲学|philosophy|哲学<ruby>部<rt>ぶ</rt></ruby> / <ruby>哲学科<rt>てつがくか</rt></ruby> = philosophy department.|c9
-こうがく|工学|engineering|<ruby>工学部<rt>こうがくぶ</rt></ruby> = faculty of engineering. <ruby>機械工学<rt>きかいこうがく</rt></ruby> = mechanical engineering.|c9
-のうがく|農学|agricultural science|<ruby>農学部<rt>のうがくぶ</rt></ruby> = faculty of agriculture.|c9
-いがくぶ|医学部|faculty of medicine|<ruby>医学<rt>いがく</rt></ruby> (medicine) + <ruby>部<rt>ぶ</rt></ruby> (faculty). Famously hard to get into.|c9
-ほうがく|法学|law (as a field of study)|<ruby>法学部<rt>ほうがくぶ</rt></ruby> = law faculty. Different from <ruby>法律<rt>ほうりつ</rt></ruby> (a law/the law itself).|c9
-けいざい|経済|economy; economics|<ruby>経済学部<rt>けいざいがくぶ</rt></ruby> = economics faculty. <ruby>日本経済<rt>にほんけいざい</rt></ruby> = the Japanese economy.|c9
-けいえい|経営|management; running a business|<ruby>経営学部<rt>けいえいがくぶ</rt></ruby> = business administration. <ruby>店<rt>みせ</rt></ruby>を経営する = to run a shop.|c9
-かいよう|海洋|ocean; marine|海洋<ruby>学<rt>がく</rt></ruby> = oceanography. More technical than <ruby>海<rt>うみ</rt></ruby>.|c9
-ひつよう|必要|necessary; need|必要な = necessary. 〜が必要だ = ~ is needed. Very common on the N2.|c9
-まんぞく|満足|satisfaction|満足する = to be satisfied. <ruby>結果<rt>けっか</rt></ruby>に満足している.|c9
-かんせい|完成|completion|完成する = to be completed. <ruby>作品<rt>さくひん</rt></ruby>が完成した = the work is finished.|c9
-いっぱん|一般|general; ordinary|<ruby>一般的<rt>いっぱんてき</rt></ruby>な = typical. 一般の<ruby>人<rt>ひと</rt></ruby> = the general public.|c9
-しらべる|調べる|to look up; investigate|<ruby>辞書<rt>じしょ</rt></ruby>で<ruby>調<rt>しら</rt></ruby>べる = look it up in a dictionary.|c9
+// kana | kanji | meaning | note
+const RAW = `さんすう|算数|arithmetic|What math is called in elementary school; it becomes <ruby>数学<rt>すうがく</rt></ruby> from middle school on.|
+せいかつ|生活|daily life; living|Everyday life and how you live it. Also a 1st–2nd grade subject (生活<ruby>科<rt>か</rt></ruby>). <ruby>大学生活<rt>だいがくせいかつ</rt></ruby> = university life.|
+どうとく|道徳|morals; ethics|Moral education is a formal subject in Japanese elementary and middle schools.|
+おんがく|音楽|music|<ruby>音<rt>おと</rt></ruby> (sound) + <ruby>楽<rt>らく</rt></ruby> (enjoyment). 音楽を<ruby>聞<rt>き</rt></ruby>く = to listen to music.|
+たいいく|体育|physical education|Gym class. 体育の<ruby>日<rt>ひ</rt></ruby> was the old name for Sports Day (now スポーツの日).|
+すうがく|数学|mathematics|Math from middle school up. 数学が<ruby>苦手<rt>にがて</rt></ruby>だ = I'm bad at math.|
+げんだい|現代|modern era; present day|<ruby>現代社会<rt>げんだいしゃかい</rt></ruby> = modern society. Contrast with <ruby>古典<rt>こてん</rt></ruby> (classics).|
+せんたく|選択|choice; selection; elective|<ruby>選択科目<rt>せんたくかもく</rt></ruby> = elective subject. Homophone <ruby>洗濯<rt>せんたく</rt></ruby> (laundry) — context tells them apart.|
+しょどう|書道|calligraphy|"The way of writing" with brush and ink; taught in school as an art subject.|
+だいがく|大学|university|大学に<ruby>入<rt>はい</rt></ruby>る = to enter university. <ruby>大学院<rt>だいがくいん</rt></ruby> = graduate school.|
+じゅんび|準備|preparation|準備する = to prepare. <ruby>試験<rt>しけん</rt></ruby>の準備 = exam prep.|
+いちばん|一番|number one; the most|Used for superlatives: <ruby>一番好<rt>いちばんす</rt></ruby>き = like most.|
+ほんとう|本当|truth; reality|本当に = really. 本当ですか？ = Really?|
+げんざい|現在|the present; now|More formal than <ruby>今<rt>いま</rt></ruby>; common in news and writing. 現在の<ruby>状況<rt>じょうきょう</rt></ruby> = the current situation.|
+がくせい|学生|student|Usually a university student; younger pupils are <ruby>生徒<rt>せいと</rt></ruby> or <ruby>児童<rt>じどう</rt></ruby>.|
+せんこう|専攻|major (field of study)|専攻は<ruby>何<rt>なん</rt></ruby>ですか？ = What's your major?|
+ぶんるい|分類|classification|分類する = to classify. <ruby>分<rt>ぶん</rt></ruby> (divide) + <ruby>類<rt>るい</rt></ruby> (kind).|
+ぶんけい|文系|humanities track|Japanese high-schoolers split into 文系 and <ruby>理系<rt>りけい</rt></ruby> (sciences) tracks.|
+しつもん|質問|question|質問する = to ask a question. 質問がありますか？|
+しゃかい|社会|society; social studies|Both the school subject and "society" in general. <ruby>社会人<rt>しゃかいじん</rt></ruby> = working adult.|
+ほんぶん|本文|main text; body|The main passage of a textbook chapter, as opposed to notes or exercises.|
+ねんかん|年間|period of years; annual|<ruby>三年<rt>さんねん</rt></ruby><ruby>間<rt>かん</rt></ruby> = for three years. 年間<ruby>予定<rt>よてい</rt></ruby> = yearly schedule.|
+こうこう|高校|high school|Short for <ruby>高等学校<rt>こうとうがっこう</rt></ruby>. <ruby>高校生<rt>こうこうせい</rt></ruby> = high-school student.|
+せいぶつ|生物|biology; living things|As a school subject, biology. Also "organism."|
+ぶんがく|文学|literature|<ruby>文学部<rt>ぶんがくぶ</rt></ruby> = faculty of letters. <ruby>日本文<rt>にほんぶん</rt></ruby><ruby>学<rt>がく</rt></ruby> = Japanese literature.|
+てつがく|哲学|philosophy|哲学<ruby>部<rt>ぶ</rt></ruby> / <ruby>哲学科<rt>てつがくか</rt></ruby> = philosophy department.|
+こうがく|工学|engineering|<ruby>工学部<rt>こうがくぶ</rt></ruby> = faculty of engineering. <ruby>機械工学<rt>きかいこうがく</rt></ruby> = mechanical engineering.|
+のうがく|農学|agricultural science|<ruby>農学部<rt>のうがくぶ</rt></ruby> = faculty of agriculture.|
+いがくぶ|医学部|faculty of medicine|<ruby>医学<rt>いがく</rt></ruby> (medicine) + <ruby>部<rt>ぶ</rt></ruby> (faculty). Famously hard to get into.|
+ほうがく|法学|law (as a field of study)|<ruby>法学部<rt>ほうがくぶ</rt></ruby> = law faculty. Different from <ruby>法律<rt>ほうりつ</rt></ruby> (a law/the law itself).|
+けいざい|経済|economy; economics|<ruby>経済学部<rt>けいざいがくぶ</rt></ruby> = economics faculty. <ruby>日本経済<rt>にほんけいざい</rt></ruby> = the Japanese economy.|
+けいえい|経営|management; running a business|<ruby>経営学部<rt>けいえいがくぶ</rt></ruby> = business administration. <ruby>店<rt>みせ</rt></ruby>を経営する = to run a shop.|
+かいよう|海洋|ocean; marine|海洋<ruby>学<rt>がく</rt></ruby> = oceanography. More technical than <ruby>海<rt>うみ</rt></ruby>.|
+ひつよう|必要|necessary; need|必要な = necessary. 〜が必要だ = ~ is needed. Very common on the N2.|
+まんぞく|満足|satisfaction|満足する = to be satisfied. <ruby>結果<rt>けっか</rt></ruby>に満足している.|
+かんせい|完成|completion|完成する = to be completed. <ruby>作品<rt>さくひん</rt></ruby>が完成した = the work is finished.|
+いっぱん|一般|general; ordinary|<ruby>一般的<rt>いっぱんてき</rt></ruby>な = typical. 一般の<ruby>人<rt>ひと</rt></ruby> = the general public.|
+しらべる|調べる|to look up; investigate|<ruby>辞書<rt>じしょ</rt></ruby>で<ruby>調<rt>しら</rt></ruby>べる = look it up in a dictionary.|
 ごうかく|合格|passing (an exam)|N2に合格する = to pass the N2! <ruby>不合格<rt>ふごうかく</rt></ruby> = failing.|
 てんすう|点数|score; points|テストの点数 = test score.|
 よしゅう|予習|preparing for a lesson|Studying before class; its pair is <ruby>復習<rt>ふくしゅう</rt></ruby> (review after class).|
@@ -271,7 +266,7 @@ const RAW = `さんすう|算数|arithmetic|What math is called in elementary sc
 しょくじ|食事|meal|食事する = to have a meal.|
 えいよう|栄養|nutrition|栄養がある = nutritious.|
 てつだう|手伝う|to help|<ruby>手伝<rt>てつだ</rt></ruby>ってください = please help me.|
-かんがえ|考え|thought; idea|考える (ch.9) → noun 考え. いい考え = good idea.|
+かんがえ|考え|thought; idea|考える → noun 考え. いい考え = good idea.|
 おもいで|思い出|memory; recollection|A fond memory. 思い出す = to recall.|
 あつまる|集まる|to gather (intr.)|<ruby>人<rt>ひと</rt></ruby>が集まる. Transitive: <ruby>集<rt>あつ</rt></ruby>める.|
 くらべる|比べる|to compare|〜と<ruby>比<rt>くら</rt></ruby>べると = compared with ~.|
@@ -341,12 +336,12 @@ function dayIndex(){const d=new Date();const s=new Date(2026,0,1);return Math.ro
 const dailyWord=()=>WORDS[ORDER[((dayIndex()%WORDS.length)+WORDS.length)%WORDS.length]];
 
 // --- state
-let mode=store.get('mode','daily'), deck=store.get('deck','all');
+let mode=store.get('mode','daily');
 let G=null; // {answer, guesses:[], results:[], current:[], over, won, hinted, key}
 let buf='';
 
 function newPractice(){
-  const pool=WORDS.filter(w=>deck==='all'||w.t===deck);
+  const pool=WORDS;
   const last=G&&G.answer;let w;
   do{w=pool[Math.floor(Math.random()*pool.length)]}while(pool.length>1&&w.k===last);
   G={answer:w.k,guesses:[],results:[],current:[],over:false,won:false,hinted:false,mode:'practice'};
@@ -358,7 +353,7 @@ function load(){
     G=(saved&&saved.key===key)?saved:{key,answer:dailyWord().k,guesses:[],results:[],current:[],over:false,won:false,hinted:false,mode:'daily'};
   }else{
     G=store.get('practice',null);
-    if(!G||G.over||(deck!=='all'&&WORDS.find(w=>w.k===G.answer)?.t!==deck))newPractice();
+    if(!G||G.over||!wordInfo(G.answer))newPractice();
   }
   buf='';render();
   if(G.over)setTimeout(()=>showResult(false),300);
@@ -396,10 +391,8 @@ function render(){
   }
   renderKB();
   document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
-  document.querySelectorAll('#deckSeg button').forEach(b=>b.classList.toggle('on',b.dataset.deck===deck));
-  $('#deckSeg').style.opacity=mode==='daily'?.45:1;
   const info=wordInfo(G.answer);
-  $('#hintline').innerHTML=G.hinted&&!G.over?`💡 Meaning: <b>${info.m}</b>`:(mode==='daily'?`Daily word · ${todayKey()}`:`Practice · ${deck==='c9'?'第9課 日本の教育':'All words'}`);
+  $('#hintline').innerHTML=G.hinted&&!G.over?`💡 Meaning: <b>${info.m}</b>`:(mode==='daily'?`Daily word · ${todayKey()}`:'Practice');
 }
 const KB=[['あ','か','さ','た','な','は','ま','や','ら','わ'],['い','き','し','ち','に','ひ','み','','り','を'],
  ['う','く','す','つ','ぬ','ふ','む','ゆ','る','ん'],['え','け','せ','て','ね','へ','め','','れ','ー'],
@@ -489,14 +482,14 @@ function rubyFor(w){
 function showResult(){
   const w=wordInfo(G.answer),ex=store.get('exposures',{})[w.k]||1;
   const known=KNOWN.has(w.j);
-  const count=known?'Known word — no reading count':(w.t==='c9'?`Reading shown: ${ex}× · exposure ${Math.min(ex,3)}/3${ex>=3?' ✓ known':''}`:`Reading shown: ${ex}×`);
+  const count=known?'Known word — no reading count':`Reading shown: ${ex}×`;
   $('#resultSheet').innerHTML=`
    <h2><span>${G.won?'正解！ 🎉':'残念…'}</span><button class="x" data-close>×</button></h2>
    <div class="reveal">
      <div class="verdict">${G.won?`Solved in ${G.guesses.length}/6${G.hinted?' with a hint':''}`:'The word was'}</div>
      <div class="word">${rubyFor(w)}</div>
      <div class="meaning">${w.m}</div>
-     <div class="tags">${w.t==='c9'?'<span class="tag c9">第9課 日本の教育</span>':''}<span class="tag">${count}</span></div>
+     <div class="tags"><span class="tag">${count}</span></div>
      <p class="note">${w.n}</p>
    </div>
    <div class="actions">
@@ -517,12 +510,12 @@ function tick(){const el=$('#cd');if(!el||!$('#resultModal').classList.contains(
 function showStats(){
   const st=store.get('stats_'+mode,{played:0,wins:0,streak:0,best:0,dist:[0,0,0,0,0,0]});
   const max=Math.max(1,...st.dist);const ex=store.get('exposures',{});
-  const c9=WORDS.filter(w=>w.t==='c9'),c9done=c9.filter(w=>(ex[w.k]||0)>=3).length,c9seen=c9.filter(w=>ex[w.k]).length;
+  const seen=WORDS.filter(w=>ex[w.k]).length;
   $('#statsSheet').innerHTML=`<h2>${mode==='daily'?'Daily':'Practice'} stats <button class="x" data-close>×</button></h2>
    <div class="stats"><div><b>${st.played}</b><span>Played</span></div><div><b>${st.played?Math.round(st.wins/st.played*100):0}</b><span>Win %</span></div>
    <div><b>${st.streak}</b><span>Streak</span></div><div><b>${st.best}</b><span>Best</span></div></div>
    <div class="dist">${st.dist.map((n,i)=>`<div><span>${i+1}</span><i style="width:${Math.max(7,n/max*100)}%" class="${G.over&&G.won&&G.mode===mode&&G.guesses.length===i+1?'hl':''}">${n}</i></div>`).join('')}</div>
-   <p class="small" style="margin-top:14px">第9課 words uncovered: ${c9seen}/${c9.length} · reached 3 exposures: ${c9done}/${c9.length}<br>Word bank: ${WORDS.length} words</p>`;
+   <p class="small" style="margin-top:14px">Words uncovered: ${seen}/${WORDS.length}</p>`;
   $('#statsModal').classList.add('show');
 }
 function closeAll(){document.querySelectorAll('.modal').forEach(m=>m.classList.remove('show'))}
@@ -541,9 +534,6 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('click',e=>{if(e.target.matches('[data-close]')||e.target.classList.contains('modal'))closeAll()});
 $('#modeSeg').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.mode)};
-$('#deckSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-  if(mode==='daily'){toast('Decks apply to Practice');return}
-  deck=b.dataset.deck;store.set('deck',deck);newPractice();buf='';render()};
 $('#hintBtn').onclick=()=>{if(G.over)return;G.hinted=true;save();render()};
 $('#helpBtn').onclick=()=>$('#helpModal').classList.add('show');
 $('#statsBtn').onclick=showStats;

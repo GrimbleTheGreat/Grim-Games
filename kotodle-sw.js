@@ -1,5 +1,5 @@
 // Offline support for ことドル (Kotodle). Only handles Kotodle's own files.
-const CACHE = 'kotodle-v1';
+const CACHE = 'kotodle-v2';
 const FILES = ['kotodle.html', 'kotodle.webmanifest', 'images/kotodle-icon-192.png', 'images/kotodle-icon-512.png'];
 
 self.addEventListener('install', e => {

@@ -28,6 +28,19 @@ html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);
   font-family:"Zen Maru Gothic",system-ui,"Hiragino Sans","Yu Gothic",sans-serif;}
 body{display:flex;justify-content:center;overscroll-behavior:none}
 .app{width:100%;max-width:520px;height:100dvh;display:flex;flex-direction:column;padding:8px 8px 10px}
+.app.wide{max-width:1280px;padding:12px 24px 18px}
+.main{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"board" "kb" "act";gap:6px}
+.app.wide .main{grid-template-columns:minmax(0,1fr) clamp(280px,28vw,440px) minmax(0,1fr);grid-template-rows:auto auto;
+  align-content:center;grid-template-areas:"h board k" "h act k";column-gap:32px;row-gap:12px}
+.kbH{grid-area:kb}.kbK{grid-area:kb}
+.app.wide .kbH{grid-area:h;align-self:center}.app.wide .kbK{grid-area:k;align-self:center}
+.app:not(.wide).script-hira .kbK,.app:not(.wide).script-kata .kbH{display:none}
+.kb-label{display:none;text-align:center;font-size:13px;font-weight:700;color:var(--ink2);letter-spacing:.15em;margin-bottom:4px}
+.app.wide .kb-label{display:block}
+.kb-act{grid-area:act}
+.app.wide .kb-act{width:min(100%,460px);justify-self:center}
+.app.wide .key{height:clamp(40px,7.2vh,56px);font-size:clamp(16px,1.6vw,21px)}
+.app.wide .script-btn{display:none}
 header{display:flex;align-items:center;gap:6px;padding:2px 2px 8px;border-bottom:1px solid var(--line)}
 .logo{font-weight:900;font-size:22px;letter-spacing:.02em;flex:1;display:flex;align-items:center;gap:8px}
 .hanko{width:28px;height:28px;border-radius:6px;background:var(--shu);color:#fff;display:grid;place-items:center;
@@ -42,13 +55,13 @@ a.icon-btn{display:grid;place-items:center;text-decoration:none}
 .seg button.on{background:var(--tile);color:var(--ink);box-shadow:0 1px 2px #0002}
 .spacer{flex:1}
 .hint-btn{font-size:13px;font-weight:700}
-.board-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;gap:8px}
-.board{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;height:min(100%,380px);aspect-ratio:4/6.1}
-.row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.board-wrap{grid-area:board;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;min-width:0;overflow:hidden;gap:6px}
+.board{display:grid;gap:var(--gap,6px);flex:none}
+.row{display:grid;grid-template-columns:repeat(4,var(--t,48px));grid-auto-rows:var(--t,48px);gap:var(--gap,6px)}
 .tile{border:2px solid var(--line);border-radius:10px;background:var(--tile);display:grid;place-items:center;
-  font-size:clamp(22px,7vw,34px);font-weight:700;position:relative;transition:transform .1s}
+  font-size:calc(var(--t,48px)*.5);font-weight:700;position:relative;transition:transform .1s}
 .tile.filled{border-color:var(--ink2);animation:pop .1s}
-.tile.pending{color:var(--ink2);font-size:16px;font-weight:500;border-style:dashed}
+.tile.pending{color:var(--ink2);font-size:calc(var(--t,48px)*.3);font-weight:500;border-style:dashed}
 .tile.correct{background:var(--correct);border-color:var(--correct);color:#fff}
 .tile.present{background:var(--present);border-color:var(--present);color:#fff}
 .tile.close{background:var(--absent);border-color:var(--close);color:#fff;box-shadow:inset 0 0 0 3px var(--close)}
@@ -62,10 +75,10 @@ a.icon-btn{display:grid;place-items:center;text-decoration:none}
 @keyframes bounce{40%{transform:translateY(-12px)}}
 .hintline{min-height:20px;font-size:13px;color:var(--ink2);text-align:center;padding:0 10px}
 .hintline b{color:var(--ink)}
-.kb{display:flex;flex-direction:column;gap:5px;padding-top:6px}
+.kb{display:flex;flex-direction:column;gap:5px}
 .kb-row{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
 .key{border:0;border-radius:7px;background:var(--key);color:var(--ink);font:inherit;font-weight:700;
-  font-size:clamp(15px,4.4vw,19px);height:clamp(38px,6.2dvh,48px);cursor:pointer;position:relative;padding:0;
+  font-size:clamp(15px,4.4vw,19px);height:clamp(32px,6.2dvh,48px);cursor:pointer;position:relative;padding:0;
   touch-action:manipulation;user-select:none}
 .key:active{filter:brightness(.88)}
 .key.blank{visibility:hidden}
@@ -77,7 +90,8 @@ a.icon-btn{display:grid;place-items:center;text-decoration:none}
 .key.absent::before{transform:translate(-50%,-50%) rotate(38deg)}
 .key.absent::after{transform:translate(-50%,-50%) rotate(-38deg)}
 .key .dot{position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%}
-.kb-bottom{display:grid;grid-template-columns:2fr 1.3fr 2fr;gap:4px}
+.kb-bottom{display:grid;grid-template-columns:1.3fr 1.8fr 1.3fr 2fr;gap:4px}
+.app.wide .kb-bottom{grid-template-columns:1.8fr 1.3fr 2fr}
 .kb-bottom .key{font-size:14px}
 .key.enter{background:var(--ink);color:var(--paper)}
 .toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);
@@ -117,13 +131,13 @@ a.icon-btn{display:grid;place-items:center;text-decoration:none}
 .help p,.help li{font-size:14.5px;line-height:1.65}
 .help ul{padding-left:18px}
 .ex{display:flex;gap:4px;margin:6px 0}
-.ex .tile{width:38px;height:38px;font-size:20px}
+.ex .tile{width:38px;height:38px;font-size:20px!important}
 .countdown{font-size:13px;color:var(--ink2);text-align:center;margin-top:10px}
 .small{font-size:12px;color:var(--ink2)}
 </style>
 </head>
 <body>
-<div class="app">
+<div class="app" id="app">
   <header>
     <a class="icon-btn back" href="index.html" title="Other Games" aria-label="Other Games">←</a>
     <div class="logo"><div class="hanko">言</div><div>ことドル<br><small>JAPANESE WORDLE</small></div></div>
@@ -138,11 +152,15 @@ a.icon-btn{display:grid;place-items:center;text-decoration:none}
     <div class="spacer"></div>
     <button class="icon-btn hint-btn" id="hintBtn">💡 Hint</button>
   </div>
-  <div class="board-wrap">
-    <div class="board" id="board"></div>
-    <div class="hintline" id="hintline"></div>
+  <div class="main">
+    <div class="board-wrap" id="boardWrap">
+      <div class="board" id="board"></div>
+      <div class="hintline" id="hintline"></div>
+    </div>
+    <div class="kbH"><div class="kb-label">ひらがな</div><div class="kb" id="kbH"></div></div>
+    <div class="kbK"><div class="kb-label">カタカナ</div><div class="kb" id="kbK"></div></div>
+    <div class="kb kb-act" id="kbA"></div>
   </div>
-  <div class="kb" id="kb"></div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -151,16 +169,16 @@ a.icon-btn{display:grid;place-items:center;text-decoration:none}
 <div class="modal" id="statsModal"><div class="sheet" id="statsSheet"></div></div>
 <div class="modal" id="helpModal"><div class="sheet help">
   <h2>How to play <button class="x" data-close>×</button></h2>
-  <p>Guess the hidden <b>4-kana</b> word in 6 tries. Small kana (ゃ, っ…) count as their own tile, so しょどう = し・ょ・ど・う.</p>
+  <p>Guess the hidden <b>4-kana</b> word in 7 tries. The line under the board tells you if it's a <b>ひらがな</b> or <b>カタカナ</b> word. Small kana (ゃ, っ…) count as their own tile, so しょどう = し・ょ・ど・う.</p>
   <div class="ex"><div class="tile correct">が</div><div class="tile present">く</div><div class="tile close">せ</div><div class="tile absent">い</div></div>
   <ul>
     <li><b style="color:var(--correct)">Green</b> — right kana, right spot.</li>
     <li><b style="color:var(--present)">Yellow</b> — in the word, wrong spot.</li>
-    <li><b style="color:var(--close)">Blue outline</b> — almost: right spot, but the answer has a different version of it (e.g. せ vs ぜ, よ vs ょ).</li>
+    <li><b style="color:var(--close)">Blue outline</b> — almost: right spot, but the answer has a different version of it (e.g. せ vs ぜ, よ vs ょ, or か vs カ).</li>
     <li><b>Gray</b> — not in the word.</li>
   </ul>
-  <p><b>Phone:</b> tap kana, then <b>゛゜小</b> to change the last one (か→が, は→ば→ぱ, つ→っ→づ, や→ゃ).<br>
-  <b>Laptop:</b> type romaji — <code>kyou</code> → きょう, <code>gakkou</code> → がっこう, <code>nn</code> → ん, <code>-</code> → ー. Enter submits, Backspace deletes.</p>
+  <p><b>Phone:</b> tap kana, then <b>゛゜小</b> to change the last one (か→が, は→ば→ぱ, つ→っ→づ, や→ゃ). <b>あ⇄ア</b> switches keyboards.<br>
+  <b>Laptop:</b> type romaji — <code>kyou</code> → きょう, <code>gakkou</code> → がっこう, <code>nn</code> → ん, <code>-</code> → ー. Hold <b>Shift</b> for katakana (<code>KO-HI-</code> → コーヒー). On a wide screen hiragana sits on the left and katakana on the right. Enter submits, Backspace deletes.</p>
   <p><b>💡 Hint</b> shows the English meaning (the game still counts, but gets marked as hinted).</p>
   <p>When the word is uncovered you get its kanji, reading, meaning and a usage note. The reading counter tracks how many times each word's reading has been shown to you.</p>
   <p class="small">Daily: one shared word per day from the full list. Practice: unlimited random words. Guesses can be any 4 kana.</p>
@@ -293,22 +311,60 @@ const RAW = `さんすう|算数|arithmetic|What math is called in elementary sc
 さんせい|賛成|agreement; approval|〜に賛成する = to agree with ~.|
 はんたい|反対|opposition; opposite|〜に反対する = to oppose ~. <ruby>反対側<rt>はんたいがわ</rt></ruby> = the other side.|
 かんどう|感動|being deeply moved|感動する = to be moved/touched.|
-`;
+コーヒー|コーヒー|coffee|From Dutch "koffie". Japan's café culture runs on it.|kata
+パソコン|パソコン|personal computer|Clipped from パーソナル・コンピューター — Japanese loves shortening long loanwords.|kata
+ニュース|ニュース|news|From English "news". きょうの ニュース = today's news.|kata
+メニュー|メニュー|menu|From English/French "menu".|kata
+サッカー|サッカー|soccer|From "soccer"; フットボール usually means American football.|kata
+エアコン|エアコン|air conditioner|Clipped from "air conditioner".|kata
+スーパー|スーパー|supermarket; super|Clipped from "supermarket". Also used like "super-" as a prefix.|kata
+コンビニ|コンビニ|convenience store|Clipped from "convenience store" — open 24 hours almost everywhere.|kata
+ストレス|ストレス|stress|ストレスが たまる = stress builds up.|kata
+チャンス|チャンス|chance; opportunity|Only the "opportunity" sense — not "probability".|kata
+サービス|サービス|service; something free|これは サービスです = this one's on the house.|kata
+イメージ|イメージ|image; impression|Usually means the impression something gives, not a picture.|kata
+アイデア|アイデア|idea|Also spelled アイディア.|kata
+ユーモア|ユーモア|humor|From English "humour".|kata
+センター|センター|center|Also the center position in a pop group.|kata
+ポイント|ポイント|point; reward points|Also the points on store loyalty cards.|kata
+スピード|スピード|speed|スピードを だす = to speed up.|kata
+トラブル|トラブル|trouble; problem|Usually a mechanical or interpersonal problem.|kata
+タクシー|タクシー|taxi|Japanese taxi doors open automatically.|kata
+ドライブ|ドライブ|drive (for fun)|ドライブに いく = to go for a drive.|kata
+ハンカチ|ハンカチ|handkerchief|Clipped from "handkerchief". Many people carry one to dry their hands.|kata
+カーテン|カーテン|curtain|From English "curtain".|kata
+セーター|セーター|sweater|From English "sweater".|kata
+バランス|バランス|balance|バランスが いい = well balanced.|kata
+コメント|コメント|comment|Comments online or a remark to the press.|kata
+メンバー|メンバー|member|Of a team, club or band.|kata
+リーダー|リーダー|leader|From English "leader".|kata
+デザイン|デザイン|design|From English "design".|kata
+スタート|スタート|start|スタートする = to start.|kata
+アルバム|アルバム|album|Photo album or music album.|kata
+キッチン|キッチン|kitchen|Small っ makes the double consonant: ki-t-chin.|kata
+ベランダ|ベランダ|balcony|From "veranda" — the usual word for an apartment balcony.|kata
+エンジン|エンジン|engine|From English "engine".|kata
+ビジネス|ビジネス|business|ビジネスマン = businessperson.|kata
+マスコミ|マスコミ|mass media|Clipped from "mass communication".|kata`;
 
 const WORDS = RAW.trim().split('\n').map(l=>{const [k,j,m,n,t]=l.split('|');return {k,j,m,n,t:(t||'').trim()}})
   .filter(w=>[...w.k].length===4);
 const ANSWER_SET = new Set(WORDS.map(w=>w.k));
 const KNOWN = new Set(['私','好き','食べ物']);
-const LEN=4, TRIES=6;
+const LEN=4, TRIES=7;
 
 // --- kana variants (for ゛゜小 key & "close" hints)
 const GROUPS=['かが','きぎ','くぐ','けげ','こご','さざ','しじ','すず','せぜ','そぞ','ただ','ちぢ','つっづ','てで','とど',
  'はばぱ','ひびぴ','ふぶぷ','へべぺ','ほぼぽ','やゃ','ゆゅ','よょ','あぁ','いぃ','うぅゔ','えぇ','おぉ','わゎ'];
 const BASE={}, NEXT={};
 GROUPS.forEach(g=>{const a=[...g];a.forEach((c,i)=>{BASE[c]=a[0];NEXT[c]=a[(i+1)%a.length]})});
-const baseOf=c=>BASE[c]||c;
-const variantsOf=c=>{const g=GROUPS.find(g=>g[0]===c);return g?[...g]:[c]};
-const isKana=c=>/^[ぁ-ゖー]$/.test(c);
+const toKata=str=>str.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60));
+const toHira=str=>str.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+GROUPS.forEach(g=>{const a=[...toKata(g)];a.forEach((c,i)=>{BASE[c]=a[0];NEXT[c]=a[(i+1)%a.length]})});
+const baseOf=c=>BASE[toHira(c)]||toHira(c);
+const variantsOf=c=>{const h=toHira(c),g=GROUPS.find(g=>g[0]===h);return g?[...(c===h?g:toKata(g))]:[c]};
+const isKana=c=>/^[ぁ-ゖァ-ヶー]$/.test(c);
+const isKataWord=w=>/[ァ-ヶ]/.test(w);
 
 // --- romaji
 const R={a:'あ',i:'い',u:'う',e:'え',o:'お'};
@@ -338,7 +394,10 @@ const dailyWord=()=>WORDS[ORDER[((dayIndex()%WORDS.length)+WORDS.length)%WORDS.l
 // --- state
 let mode=store.get('mode','daily');
 let G=null; // {answer, guesses:[], results:[], current:[], over, won, hinted, key}
-let buf='';
+let buf='', bufKata=false;
+let script=store.get('script','hira');
+const wideMQ=matchMedia('(min-width: 900px) and (min-height: 560px)');
+const isWide=()=>wideMQ.matches;
 
 function newPractice(){
   const pool=WORDS;
@@ -390,9 +449,11 @@ function render(){
     board.appendChild(row);
   }
   renderKB();
+  fit();
   document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
   const info=wordInfo(G.answer);
-  $('#hintline').innerHTML=G.hinted&&!G.over?`💡 Meaning: <b>${info.m}</b>`:(mode==='daily'?`Daily word · ${todayKey()}`:'Practice');
+  const sc=isKataWord(G.answer)?'カタカナ word':'ひらがな word';
+  $('#hintline').innerHTML=G.hinted&&!G.over?`<b>${sc}</b> · 💡 ${info.m}`:`<b>${sc}</b> · ${mode==='daily'?`Daily · ${todayKey()}`:'Practice'}`;
 }
 const KB=[['あ','か','さ','た','な','は','ま','や','ら','わ'],['い','き','し','ち','に','ひ','み','','り','を'],
  ['う','く','す','つ','ぬ','ふ','む','ゆ','る','ん'],['え','け','せ','て','ね','へ','め','','れ','ー'],
@@ -402,18 +463,29 @@ function charStatus(){
   const s={};G.guesses.forEach((g,r)=>g.forEach((c,i)=>{let st=G.results[r][i];if(st==='close')st='absent';
     if(!(c in s)||RANK[st]>RANK[s[c]])s[c]=st}));return s;
 }
+function fit(){
+  const wrap=$('#boardWrap');if(!wrap)return;
+  const gap=isWide()?8:6, hl=$('#hintline').offsetHeight+12;
+  const H=isWide()?$('.main').clientHeight-$('#kbA').offsetHeight-14-hl:wrap.clientHeight-hl, W=wrap.clientWidth;
+  let t=Math.floor(Math.min((H-gap*(TRIES-1))/TRIES,(W-gap*3)/4,isWide()?78:64));
+  t=Math.max(t,20);
+  board.style.setProperty('--t',t+'px');board.style.setProperty('--gap',gap+'px');
+}
 function renderKB(){
-  const s=charStatus(),kb=$('#kb');kb.innerHTML='';
-  KB.forEach(row=>{const d=document.createElement('div');d.className='kb-row';
+  const app=$('#app');app.classList.toggle('wide',isWide());
+  app.classList.toggle('script-hira',script==='hira');app.classList.toggle('script-kata',script==='kata');
+  buildGrid($('#kbH'),false);buildGrid($('#kbK'),true);
+  $('#kbA').innerHTML=`<div class="kb-bottom"><button class="key script-btn" data-act="script">${script==='hira'?'あ⇄ア':'ア⇄あ'}</button><button class="key" data-act="mod">゛゜小</button><button class="key" data-act="del">⌫</button><button class="key enter" data-act="enter">決定</button></div>`;
+}
+function buildGrid(kb,kata){
+  const s=charStatus();kb.innerHTML='';
+  KB.forEach(row0=>{const row=kata?row0.map(k=>k&&toKata(k)):row0;const d=document.createElement('div');d.className='kb-row';
     row.forEach(k=>{const b=document.createElement('button');b.className='key';
       if(!k){b.classList.add('blank');d.appendChild(b);return}
       b.textContent=k;b.dataset.k=k;if(s[k])b.classList.add(s[k]);
       const v=variantsOf(k).slice(1).map(c=>s[c]).filter(x=>x==='correct'||x==='present').sort((a,b)=>RANK[b]-RANK[a])[0];
       if(v){const dot=document.createElement('span');dot.className='dot';dot.style.background=`var(--${v})`;dot.style.boxShadow='0 0 0 1.5px #fff';b.appendChild(dot)}
       d.appendChild(b)});kb.appendChild(d)});
-  const bot=document.createElement('div');bot.className='kb-bottom';
-  bot.innerHTML=`<button class="key" data-act="mod">゛゜小</button><button class="key" data-act="del">⌫</button><button class="key enter" data-act="enter">決定</button>`;
-  kb.appendChild(bot);
 }
 
 // --- input
@@ -430,16 +502,17 @@ function del(){
   if(G.over)return;
   if(buf){buf=buf.slice(0,-1)}else G.current.pop();render();
 }
-function romaji(ch){
+function romaji(ch,kata){
   if(G.over)return;
+  if(!buf)bufKata=kata;
   buf+=ch;
   for(let guard=0;guard<5&&buf;guard++){
     if(R[buf]&&!(buf==='n')){
       // wait if buf could extend (e.g. "n" handled separately); exact match wins
-      addKana(R[buf]);buf='';break;
+      addKana(bufKata?toKata(R[buf]):R[buf]);buf='';break;
     }
-    if(buf.length>=2&&buf[0]===buf[1]&&/[bcdfghjkmpqrstvwxyz]/.test(buf[0])){addKana('っ');buf=buf.slice(1);continue}
-    if(buf.length>=2&&buf[0]==='n'&&!/[aiueoyn']/.test(buf[1])){addKana('ん');buf=buf.slice(1);continue}
+    if(buf.length>=2&&buf[0]===buf[1]&&/[bcdfghjkmpqrstvwxyz]/.test(buf[0])){addKana(bufKata?'ッ':'っ');buf=buf.slice(1);continue}
+    if(buf.length>=2&&buf[0]==='n'&&!/[aiueoyn']/.test(buf[1])){addKana(bufKata?'ン':'ん');buf=buf.slice(1);continue}
     if(!RKEYS.some(k=>k.startsWith(buf))){buf=buf.slice(1);continue}
     break;
   }
@@ -447,7 +520,7 @@ function romaji(ch){
 }
 function enter(){
   if(G.over)return;
-  if(buf==='n'){addKana('ん');buf=''}
+  if(buf==='n'){addKana(bufKata?'ン':'ん');buf=''}
   if(G.current.length<LEN){toast('Need 4 kana');shake();return}
   if(!G.current.every(isKana)){toast('Kana only');shake();return}
   const g=[...G.current],a=[...G.answer],res=score(g,a);
@@ -465,7 +538,8 @@ let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('sh
 
 // --- finish & stats
 function finish(){
-  const st=store.get('stats_'+G.mode,{played:0,wins:0,streak:0,best:0,dist:[0,0,0,0,0,0]});
+  const st=store.get('stats_'+G.mode,{played:0,wins:0,streak:0,best:0,dist:[0,0,0,0,0,0,0]});
+  while(st.dist.length<TRIES)st.dist.push(0);
   st.played++;
   if(G.won){st.wins++;st.streak++;st.best=Math.max(st.best,st.streak);st.dist[G.guesses.length-1]++}else st.streak=0;
   store.set('stats_'+G.mode,st);
@@ -473,20 +547,20 @@ function finish(){
 }
 function shareText(){
   const em={correct:'🟩',present:'🟨',close:'🟦',absent:'⬜'};
-  return `ことドル ${G.mode==='daily'?G.key:'練習'} ${G.won?G.guesses.length:'X'}/6${G.hinted?' 💡':''}\n`+G.results.map(r=>r.map(x=>em[x]).join('')).join('\n');
+  return `ことドル ${G.mode==='daily'?G.key:'練習'} ${G.won?G.guesses.length:'X'}/${TRIES}${G.hinted?' 💡':''}\n`+G.results.map(r=>r.map(x=>em[x]).join('')).join('\n');
 }
 function rubyFor(w){
   // put reading over the whole word once (per project rule: reading shown once)
-  return KNOWN.has(w.j)?w.j:`<ruby>${w.j}<rt>${w.k}</rt></ruby>`;
+  return (KNOWN.has(w.j)||w.j===w.k)?w.j:`<ruby>${w.j}<rt>${w.k}</rt></ruby>`;
 }
 function showResult(){
   const w=wordInfo(G.answer),ex=store.get('exposures',{})[w.k]||1;
   const known=KNOWN.has(w.j);
-  const count=known?'Known word — no reading count':`Reading shown: ${ex}×`;
+  const count=known?'Known word — no reading count':(w.j===w.k?`Seen ${ex}×`:`Reading shown: ${ex}×`);
   $('#resultSheet').innerHTML=`
    <h2><span>${G.won?'正解！ 🎉':'残念…'}</span><button class="x" data-close>×</button></h2>
    <div class="reveal">
-     <div class="verdict">${G.won?`Solved in ${G.guesses.length}/6${G.hinted?' with a hint':''}`:'The word was'}</div>
+     <div class="verdict">${G.won?`Solved in ${G.guesses.length}/${TRIES}${G.hinted?' with a hint':''}`:'The word was'}</div>
      <div class="word">${rubyFor(w)}</div>
      <div class="meaning">${w.m}</div>
      <div class="tags"><span class="tag">${count}</span></div>
@@ -508,7 +582,8 @@ function tick(){const el=$('#cd');if(!el||!$('#resultModal').classList.contains(
   const h=Math.floor(d/36e5),mi=Math.floor(d%36e5/6e4),s=Math.floor(d%6e4/1e3);
   el.textContent=`Next daily word in ${h}:${String(mi).padStart(2,'0')}:${String(s).padStart(2,'0')}`;setTimeout(tick,1000)}
 function showStats(){
-  const st=store.get('stats_'+mode,{played:0,wins:0,streak:0,best:0,dist:[0,0,0,0,0,0]});
+  const st=store.get('stats_'+mode,{played:0,wins:0,streak:0,best:0,dist:[0,0,0,0,0,0,0]});
+  while(st.dist.length<TRIES)st.dist.push(0);
   const max=Math.max(1,...st.dist);const ex=store.get('exposures',{});
   const seen=WORDS.filter(w=>ex[w.k]).length;
   $('#statsSheet').innerHTML=`<h2>${mode==='daily'?'Daily':'Practice'} stats <button class="x" data-close>×</button></h2>
@@ -522,21 +597,24 @@ function closeAll(){document.querySelectorAll('.modal').forEach(m=>m.classList.r
 function setMode(m){mode=m;store.set('mode',m);load()}
 
 // --- events
-$('#kb').addEventListener('click',e=>{const b=e.target.closest('.key');if(!b||b.classList.contains('blank'))return;
-  const a=b.dataset.act;if(a==='mod')modLast();else if(a==='del')del();else if(a==='enter')enter();else if(a)addKana(a);else addKana(b.dataset.k)});
+$('.main').addEventListener('click',e=>{const b=e.target.closest('.key');if(!b||b.classList.contains('blank'))return;
+  const a=b.dataset.act;if(a==='script'){script=script==='hira'?'kata':'hira';store.set('script',script);render()}else if(a==='mod')modLast();else if(a==='del')del();else if(a==='enter')enter();else if(a)addKana(a);else addKana(b.dataset.k)});
 document.addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey)return;
   if(document.querySelector('.modal.show')){if(e.key==='Escape')closeAll();if(e.key==='Enter'&&G.over&&G.mode==='practice'){closeAll();newPractice();render()}return}
   if(e.key==='Enter'){e.preventDefault();enter()}
   else if(e.key==='Backspace'){e.preventDefault();del()}
   else if(e.key.length===1&&isKana(e.key)){addKana(e.key)}
-  else if(/^[a-zA-Z'\-]$/.test(e.key)){romaji(e.key.toLowerCase())}
+  else if(e.key==='_'){addKana('ー')}
+  else if(/^[a-zA-Z'\-]$/.test(e.key)){romaji(e.key.toLowerCase(),e.shiftKey||e.key!==e.key.toLowerCase()||(!isWide()&&script==='kata'))}
 });
 document.addEventListener('click',e=>{if(e.target.matches('[data-close]')||e.target.classList.contains('modal'))closeAll()});
 $('#modeSeg').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.mode)};
 $('#hintBtn').onclick=()=>{if(G.over)return;G.hinted=true;save();render()};
 $('#helpBtn').onclick=()=>$('#helpModal').classList.add('show');
 $('#statsBtn').onclick=showStats;
+addEventListener('resize',()=>render());
+if(window.ResizeObserver)new ResizeObserver(()=>fit()).observe($('#boardWrap'));
 
 load();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('kotodle-sw.js').catch(()=>{})}

@@ -40,7 +40,8 @@ body{display:flex;justify-content:center;overscroll-behavior:none}
 .kb-act{grid-area:act}
 .app.wide .kb-act{width:min(100%,460px);justify-self:center}
 .app.wide .key{height:clamp(40px,7.2vh,56px);font-size:clamp(16px,1.6vw,21px)}
-.app.wide .script-btn{display:none}
+.app.wide.script-hira .kbK,.app.wide.script-kata .kbH{opacity:.35;transition:opacity .2s}
+.app.wide.script-hira .kbK:hover,.app.wide.script-kata .kbH:hover{opacity:.7}
 header{display:flex;align-items:center;gap:6px;padding:2px 2px 8px;border-bottom:1px solid var(--line)}
 .logo{font-weight:900;font-size:22px;letter-spacing:.02em;flex:1;display:flex;align-items:center;gap:8px}
 .hanko{width:28px;height:28px;border-radius:6px;background:var(--shu);color:#fff;display:grid;place-items:center;
@@ -90,8 +91,7 @@ a.icon-btn{display:grid;place-items:center;text-decoration:none}
 .key.absent::before{transform:translate(-50%,-50%) rotate(38deg)}
 .key.absent::after{transform:translate(-50%,-50%) rotate(-38deg)}
 .key .dot{position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%}
-.kb-bottom{display:grid;grid-template-columns:1.3fr 1.8fr 1.3fr 2fr;gap:4px}
-.app.wide .kb-bottom{grid-template-columns:1.8fr 1.3fr 2fr}
+.kb-bottom{display:grid;grid-template-columns:1.8fr 1.3fr 2fr;gap:4px}
 .kb-bottom .key{font-size:14px}
 .key.enter{background:var(--ink);color:var(--paper)}
 .toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);
@@ -180,8 +180,8 @@ a.icon-btn{display:grid;place-items:center;text-decoration:none}
     <li><b style="color:var(--close)">Blue outline</b> — almost: right spot, but the answer has a different version of it (e.g. せ vs ぜ, よ vs ょ, or か vs カ).</li>
     <li><b>Gray</b> — not in the word.</li>
   </ul>
-  <p><b>Phone:</b> tap kana, then <b>゛゜小</b> to change the last one (か→が, は→ば→ぱ, つ→っ→づ, や→ゃ). <b>あ⇄ア</b> switches keyboards.<br>
-  <b>Laptop:</b> type romaji — <code>kyou</code> → きょう, <code>gakkou</code> → がっこう, <code>nn</code> → ん, <code>-</code> → ー. Hold <b>Shift</b> for katakana (<code>KO-HI-</code> → コーヒー). On a wide screen hiragana sits on the left and katakana on the right. Enter submits, Backspace deletes.</p>
+  <p><b>Phone:</b> tap kana, then <b>゛゜小</b> to change the last one (か→が, は→ば→ぱ, つ→っ→づ, や→ゃ).<br>
+  <b>Laptop:</b> type romaji — <code>kyou</code> → きょう, <code>gakkou</code> → がっこう, <code>nn</code> → ん, <code>-</code> → ー. Whatever you type is converted to the answer's script automatically, so <code>nyu-su</code> becomes ニュース on a katakana word. On a wide screen the keyboard for the current word is highlighted. Enter submits, Backspace deletes.</p>
   <p><b>💡 Hint</b> shows the English meaning (the game still counts, but gets marked as hinted).</p>
   <p>When the word is uncovered you get its kanji, reading, meaning and a usage note. The reading counter tracks how many times each word's reading has been shown to you.</p>
   <p class="small">Daily: one shared word per day from the full list. Practice: unlimited random words. Guesses must be real words from the dictionary (8,700+ common words).</p>
@@ -404,7 +404,7 @@ let mode=store.get('mode','daily');
 let freeGuess=store.get('freeGuess',false);
 let G=null; // {answer, guesses:[], results:[], current:[], over, won, hinted, key}
 let buf='', bufKata=false;
-let script=store.get('script','hira');
+
 const wideMQ=matchMedia('(min-width: 900px) and (min-height: 560px)');
 const isWide=()=>wideMQ.matches;
 
@@ -482,9 +482,9 @@ function fit(){
 }
 function renderKB(){
   const app=$('#app');app.classList.toggle('wide',isWide());
-  app.classList.toggle('script-hira',script==='hira');app.classList.toggle('script-kata',script==='kata');
+  const kataAns=isKataWord(G.answer);app.classList.toggle('script-hira',!kataAns);app.classList.toggle('script-kata',kataAns);
   buildGrid($('#kbH'),false);buildGrid($('#kbK'),true);
-  $('#kbA').innerHTML=`<div class="kb-bottom"><button class="key script-btn" data-act="script">${script==='hira'?'あ⇄ア':'ア⇄あ'}</button><button class="key" data-act="mod">゛゜小</button><button class="key" data-act="del">⌫</button><button class="key enter" data-act="enter">決定</button></div>`;
+  $('#kbA').innerHTML=`<div class="kb-bottom"><button class="key" data-act="mod">゛゜小</button><button class="key" data-act="del">⌫</button><button class="key enter" data-act="enter">決定</button></div>`;
 }
 function buildGrid(kb,kata){
   const s=charStatus();kb.innerHTML='';
@@ -500,6 +500,7 @@ function buildGrid(kb,kata){
 // --- input
 function addKana(str){
   if(G.over)return;
+  str=isKataWord(G.answer)?toKata(str):toHira(str);
   for(const c of str){if(G.current.length<LEN)G.current.push(c)}
   render();
 }
@@ -532,7 +533,7 @@ function enter(){
   if(buf==='n'){addKana(bufKata?'ン':'ん');buf=''}
   if(G.current.length<LEN){toast('Need 4 kana');shake();return}
   if(!G.current.every(isKana)){toast('Kana only');shake();return}
-  if(!freeGuess&&VALID.size>WORDS.length&&!VALID.has(G.current.join(''))){toast('Not in word list');shake();return}
+  if(!freeGuess&&VALID.size>WORDS.length&&!(VALID.has(toHira(G.current.join('')))||VALID.has(toKata(G.current.join(''))))){toast('Not in word list');shake();return}
   const g=[...G.current],a=[...G.answer],res=score(g,a);
   G.guesses.push(g);G.results.push(res);G.current=[];buf='';
   const r=G.guesses.length-1;
@@ -608,7 +609,7 @@ function setMode(m){mode=m;store.set('mode',m);load()}
 
 // --- events
 $('.main').addEventListener('click',e=>{const b=e.target.closest('.key');if(!b||b.classList.contains('blank'))return;
-  const a=b.dataset.act;if(a==='script'){script=script==='hira'?'kata':'hira';store.set('script',script);render()}else if(a==='mod')modLast();else if(a==='del')del();else if(a==='enter')enter();else if(a)addKana(a);else addKana(b.dataset.k)});
+  const a=b.dataset.act;if(a==='mod')modLast();else if(a==='del')del();else if(a==='enter')enter();else if(a)addKana(a);else addKana(b.dataset.k)});
 document.addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey)return;
   if(document.querySelector('.modal.show')){if(e.key==='Escape')closeAll();if(e.key==='Enter'&&G.over&&G.mode==='practice'){closeAll();newPractice();render()}return}
@@ -616,7 +617,7 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Backspace'){e.preventDefault();del()}
   else if(e.key.length===1&&isKana(e.key)){addKana(e.key)}
   else if(e.key==='_'){addKana('ー')}
-  else if(/^[a-zA-Z'\-]$/.test(e.key)){romaji(e.key.toLowerCase(),e.shiftKey||e.key!==e.key.toLowerCase()||(!isWide()&&script==='kata'))}
+  else if(/^[a-zA-Z'\-]$/.test(e.key)){romaji(e.key.toLowerCase(),false)}
 });
 document.addEventListener('click',e=>{if(e.target.matches('[data-close]')||e.target.classList.contains('modal'))closeAll()});
 $('#modeSeg').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.mode)};

@@ -134,6 +134,9 @@ a.icon-btn{display:grid;place-items:center;text-decoration:none}
 .ex .tile{width:38px;height:38px;font-size:20px!important}
 .countdown{font-size:13px;color:var(--ink2);text-align:center;margin-top:10px}
 .small{font-size:12px;color:var(--ink2)}
+.small a{color:inherit}
+.opt{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.5;background:var(--paper2);padding:10px 12px;border-radius:10px;margin:10px 0;cursor:pointer}
+.opt input{width:18px;height:18px;margin-top:2px;accent-color:var(--shu)}
 </style>
 </head>
 <body>
@@ -181,9 +184,12 @@ a.icon-btn{display:grid;place-items:center;text-decoration:none}
   <b>Laptop:</b> type romaji — <code>kyou</code> → きょう, <code>gakkou</code> → がっこう, <code>nn</code> → ん, <code>-</code> → ー. Hold <b>Shift</b> for katakana (<code>KO-HI-</code> → コーヒー). On a wide screen hiragana sits on the left and katakana on the right. Enter submits, Backspace deletes.</p>
   <p><b>💡 Hint</b> shows the English meaning (the game still counts, but gets marked as hinted).</p>
   <p>When the word is uncovered you get its kanji, reading, meaning and a usage note. The reading counter tracks how many times each word's reading has been shown to you.</p>
-  <p class="small">Daily: one shared word per day from the full list. Practice: unlimited random words. Guesses can be any 4 kana.</p>
+  <p class="small">Daily: one shared word per day from the full list. Practice: unlimited random words. Guesses must be real words from the dictionary (8,700+ common words).</p>
+  <label class="opt"><input type="checkbox" id="freeToggle"> <span><b>Free guesses</b> — allow any 4 kana, so you can probe for letters</span></label>
+  <p class="small">Word list from <a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank" rel="noopener">JMdict</a>, © the Electronic Dictionary Research and Development Group, used under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>
 </div></div>
 
+<script src="kotodle-words.js"></script>
 <script>
 // kana | kanji | meaning | note
 const RAW = `さんすう|算数|arithmetic|What math is called in elementary school; it becomes <ruby>数学<rt>すうがく</rt></ruby> from middle school on.|
@@ -365,6 +371,8 @@ const baseOf=c=>BASE[toHira(c)]||toHira(c);
 const variantsOf=c=>{const h=toHira(c),g=GROUPS.find(g=>g[0]===h);return g?[...(c===h?g:toKata(g))]:[c]};
 const isKana=c=>/^[ぁ-ゖァ-ヶー]$/.test(c);
 const isKataWord=w=>/[ァ-ヶ]/.test(w);
+const VALID=(()=>{const v=window.KOTODLE_WORDS||'',set=new Set();for(let i=0;i+4<=v.length;i+=4)set.add(v.slice(i,i+4));return set})();
+WORDS.forEach(w=>VALID.add(w.k));
 
 // --- romaji
 const R={a:'あ',i:'い',u:'う',e:'え',o:'お'};
@@ -393,6 +401,7 @@ const dailyWord=()=>WORDS[ORDER[((dayIndex()%WORDS.length)+WORDS.length)%WORDS.l
 
 // --- state
 let mode=store.get('mode','daily');
+let freeGuess=store.get('freeGuess',false);
 let G=null; // {answer, guesses:[], results:[], current:[], over, won, hinted, key}
 let buf='', bufKata=false;
 let script=store.get('script','hira');
@@ -523,6 +532,7 @@ function enter(){
   if(buf==='n'){addKana(bufKata?'ン':'ん');buf=''}
   if(G.current.length<LEN){toast('Need 4 kana');shake();return}
   if(!G.current.every(isKana)){toast('Kana only');shake();return}
+  if(!freeGuess&&VALID.size>WORDS.length&&!VALID.has(G.current.join(''))){toast('Not in word list');shake();return}
   const g=[...G.current],a=[...G.answer],res=score(g,a);
   G.guesses.push(g);G.results.push(res);G.current=[];buf='';
   const r=G.guesses.length-1;
@@ -547,7 +557,7 @@ function finish(){
 }
 function shareText(){
   const em={correct:'🟩',present:'🟨',close:'🟦',absent:'⬜'};
-  return `ことドル ${G.mode==='daily'?G.key:'練習'} ${G.won?G.guesses.length:'X'}/${TRIES}${G.hinted?' 💡':''}\n`+G.results.map(r=>r.map(x=>em[x]).join('')).join('\n');
+  return `ことドル ${G.mode==='daily'?G.key:'練習'} ${G.won?G.guesses.length:'X'}/${TRIES}${G.hinted?' 💡':''}${freeGuess?' 🔓':''}\n`+G.results.map(r=>r.map(x=>em[x]).join('')).join('\n');
 }
 function rubyFor(w){
   // put reading over the whole word once (per project rule: reading shown once)
@@ -612,6 +622,8 @@ document.addEventListener('click',e=>{if(e.target.matches('[data-close]')||e.tar
 $('#modeSeg').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.mode)};
 $('#hintBtn').onclick=()=>{if(G.over)return;G.hinted=true;save();render()};
 $('#helpBtn').onclick=()=>$('#helpModal').classList.add('show');
+$('#freeToggle').checked=freeGuess;
+$('#freeToggle').onchange=e=>{freeGuess=e.target.checked;store.set('freeGuess',freeGuess);toast(freeGuess?'Free guesses on':'Real words only')};
 $('#statsBtn').onclick=showStats;
 addEventListener('resize',()=>render());
 if(window.ResizeObserver)new ResizeObserver(()=>fit()).observe($('#boardWrap'));

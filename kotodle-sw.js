@@ -1,6 +1,6 @@
 // Offline support for ことドル (Kotodle). Only handles Kotodle's own files.
-const CACHE = 'kotodle-v2';
-const FILES = ['kotodle.html', 'kotodle.webmanifest', 'images/kotodle-icon-192.png', 'images/kotodle-icon-512.png'];
+const CACHE = 'kotodle-v3';
+const FILES = ['kotodle.html', 'kotodle-words.js', 'kotodle.webmanifest', 'images/kotodle-icon-192.png', 'images/kotodle-icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
